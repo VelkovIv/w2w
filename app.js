@@ -118,8 +118,22 @@ const yearNum = y => parseInt(y, 10) || 0;
 const votesNum = i => parseInt(String(i.votes ?? '').replace(/\D/g, ''), 10) || 0;
 // IMDb votes in short form: 56.7K, 120K, 1.2M
 const fmtVotes = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e5 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
-// "★ 6.4 (56.7K)": the IMDb rating and how many people voted
-const ratingLabel = it => it.rating != null ? `★ ${it.rating.toFixed(1)}${votesNum(it) ? ` (${fmtVotes(votesNum(it))})` : ''}` : '';
+// the rating to show: IMDb when there is one, otherwise TMDB's (marked as such)
+const shownRating = it => it.rating != null
+  ? { value: it.rating, source: 'IMDb', votes: votesNum(it) }
+  : it.tmdbRating != null ? { value: it.tmdbRating, source: 'TMDB', votes: it.tmdbVotes || 0 } : null;
+// "★ 6.4 (56.7K)" for IMDb, "★ 7.2 · TMDB (340)" for TMDB
+const ratingLabel = it => {
+  const r = shownRating(it);
+  if (!r) return '';
+  if (r.source === 'TMDB') return `★ ${r.value.toFixed(1)} · TMDB${r.votes ? ` (${fmtVotes(r.votes)})` : ''}`;
+  return `★ ${r.value.toFixed(1)}${r.votes ? ` (${fmtVotes(r.votes)})` : ''}`;
+};
+// the big rating in the details: "★ 6.4 / 10 IMDb · 56.7K гласа"
+const bigRatingHtml = it => {
+  const r = shownRating(it);
+  return `<div class="big-rating"><b>★ ${r ? r.value.toFixed(1) : '—'}</b><span class="muted">/ 10 ${r ? r.source : 'IMDb'}${r?.votes ? ' · ' + fmtVotes(r.votes) + ' ' + t('detail.votes') : ''}</span></div>`;
+};
 // suggestions (Discover / Recommendations) only show titles with at least this many IMDb votes
 const MIN_VOTES = 50000;
 const popular = i => votesNum(i) >= MIN_VOTES;
@@ -281,7 +295,7 @@ async function addTitle(id, status = 'towatch') {
   state.items.unshift(item);
   save();
   render();
-  fillSeriesRuntime().catch(() => {});
+  fillFromTmdb().catch(() => {});
   toast(status === 'watched' ? t('toast.addedWatched', { title: item.title }) : t('toast.added', { title: item.title }));
 }
 
@@ -723,7 +737,7 @@ function card(it, { discover = false, reasons = [], hideable = false, restorable
   const own = discover ? byId(it.imdbID) : null;
   if (own) it = own;
   const id = esc(it.imdbID);
-  const rating = it.rating != null ? `<span class="badge rating ${ratingClass(it.rating)}">${ratingLabel(it)}</span>` : '';
+  const rating = ratingLabel(it) ? `<span class="badge rating ${ratingClass(shownRating(it).value)}">${ratingLabel(it)}</span>` : '';
   const op = it.stars ? `<span class="badge op stars-badge ${it.opinion}" title="${t('stars.title')}">${it.stars}★</span>`
     : it.opinion ? `<span class="badge op ${it.opinion}">${ICON[it.opinion]}</span>` : '';
   const people = it.director.length ? `${t('dir.short')} ${it.director.join(', ')}` : it.actors.slice(0, 2).join(', ');
@@ -789,7 +803,7 @@ function openDetail(id) {
       <div class="detail-info">
         <div class="detail-type">${typeLabel(it.type)} · ${esc(it.year)}${runtimeText(it, !inList) ? ' · ' + runtimeText(it, !inList) : ''}${it.country ? ' · ' + esc(it.country) : ''}</div>
         <h2>${esc(it.title)}</h2>
-        <div class="big-rating"><b>★ ${it.rating != null ? it.rating.toFixed(1) : '—'}</b><span class="muted">/ 10 IMDb${votesNum(it) ? ' · ' + fmtVotes(votesNum(it)) + ' ' + t('detail.votes') : ''}</span></div>
+        ${bigRatingHtml(it)}
         ${chipList(it.genre, 'genre', tg)}
         <p class="plot">${esc(it.plot || t('detail.noPlot'))}</p>
         <dl>
@@ -961,7 +975,7 @@ async function loadRecs(force = false) {
   r.loading = false;
   persistCaches();
   render();
-  fillSeriesRuntime(r.items.map(x => x.it)).catch(() => {});
+  fillFromTmdb(r.items.map(x => x.it)).catch(() => {});
 }
 
 function renderRecommend() {
@@ -1073,7 +1087,7 @@ async function loadDiscover() {
   localStorage.setItem(LS_DISCOVER, JSON.stringify(state.discover));
   state.loadingDiscover = false;
   render();
-  fillSeriesRuntime(Object.values(state.discover)).catch(() => {});
+  fillFromTmdb(Object.values(state.discover)).catch(() => {});
   if (failed) toast(t('toast.notLoaded', { n: failed }), 'warn');
 }
 
@@ -1296,7 +1310,7 @@ async function runDiscover(reset) {
   d.loading = false;
   persistCaches();
   render();
-  fillSeriesRuntime(d.results).catch(() => {});
+  fillFromTmdb(d.results).catch(() => {});
 }
 
 function renderDiscover() {
@@ -1708,27 +1722,42 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 
 let started = false;
-// series without an episode length (OMDb often has none): ask TMDB once per title and keep the result
-const runtimeTried = new Set();
-async function tvRuntime(id) {
-  const d = await tmdb(`/tv/${id}`);
-  const known = d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || d.next_episode_to_air?.runtime;
+// IMDb has no episode length for many series and no rating for new titles; TMDB fills both.
+// Each title is asked once per session.
+const tmdbTried = new Set();
+// episode length in minutes: TMDB's field, else a recent episode, else the first episode of season 1
+async function episodeMinutes(id, info) {
+  const known = info.episode_run_time?.[0] || info.last_episode_to_air?.runtime || info.next_episode_to_air?.runtime;
   if (known) return known;
-  const s = await tmdb(`/tv/${id}/season/1`);
-  return s.episodes?.find(e => e.runtime)?.runtime || null;
+  const season = await tmdb(`/tv/${id}/season/1`);
+  return season.episodes?.find(e => e.runtime)?.runtime || null;
 }
-async function fillSeriesRuntime(list = state.items) {
+async function fillFromTmdb(list = state.items) {
   if (!localStorage.getItem(LS_TMDB)) return;
-  const todo = list.filter(i => i.type === 'series' && !i.runtime && isId(i.imdbID) && !runtimeTried.has(i.imdbID));
+  const todo = list.filter(i => isId(i.imdbID) && !tmdbTried.has(i.imdbID)
+    && ((i.type === 'series' && !i.runtime) || i.rating == null));
   let changed = false;
   for (const it of todo) {
-    runtimeTried.add(it.imdbID);
+    tmdbTried.add(it.imdbID);
     try {
+      // OMDb gets some ratings later than IMDb does, so ask it again before using TMDB
+      if (it.rating == null) {
+        const details = mapDetails(await omdb({ i: it.imdbID }));
+        if (details.rating != null) { Object.assign(it, details); changed = true; }
+      }
       const ref = await tmdbRef(it.imdbID);
-      if (ref?.t !== 'tv') continue;
-      const mins = await tvRuntime(ref.id);
-      if (mins) { it.runtime = `${mins} min`; changed = true; }
-    } catch { /* the title stays without a length */ }
+      if (!ref) continue;
+      const info = await tmdb(`/${ref.t}/${ref.id}`);
+      if (it.type === 'series' && ref.t === 'tv' && !it.runtime) {
+        const mins = await episodeMinutes(ref.id, info);
+        if (mins) { it.runtime = `${mins} min`; changed = true; }
+      }
+      if (it.rating == null && it.tmdbRating == null && info.vote_average) {
+        it.tmdbRating = Math.round(info.vote_average * 10) / 10;
+        it.tmdbVotes = info.vote_count || 0;
+        changed = true;
+      }
+    } catch { /* the title stays as it is */ }
   }
   if (changed) { save(); persistCaches(); render(); }
 }
@@ -1741,7 +1770,7 @@ function start() {
   initDiscoverForm();
   render();
   if (!localStorage.getItem(LS_KEY) || !localStorage.getItem(LS_TMDB)) openSettings();
-  else { checkNewSeasons().catch(() => {}); fillSeriesRuntime().catch(() => {}); }
+  else { checkNewSeasons().catch(() => {}); fillFromTmdb().catch(() => {}); }
 }
 
 // Bridge for cloud.js (Firebase auth + sync)
