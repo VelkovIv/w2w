@@ -40,7 +40,7 @@
 - **Who watched it** — coloured initials on every card. The viewer list (by default Mariana, Ivaylo, Family) is managed in **Settings → Who watches**: add, rename and remove (up to 8 people), synced across devices.
 
 ### Search and discovery
-- Add by title or IMDb link — details and ratings come from **IMDb**.
+- Add by title or IMDb link — details and ratings come from **IMDb**. Results show the rating and how many people voted (for example `★ 6.4 (56.7K)`).
 - **Discover** — titles are fetched automatically by criteria:
   keyword / franchise (e.g. *Star Wars*), genre, actor, director, **studio or platform** (Apple TV+, Disney+, Netflix, HBO…), minimum IMDb rating, years, language.
 - Titles already in your lists, or hidden as "Not for me", are not shown in **Discover**. When you add a title to watch from **Discover** or **Recommendations**, the **To watch** page opens with that title.

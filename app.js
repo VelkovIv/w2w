@@ -116,6 +116,10 @@ const ratingClass = r => r >= 8 ? 'high' : r >= 6.5 ? 'mid' : 'low';
 const typeLabel = t2 => t2 === 'series' ? t('type.seriesOne') : t('type.movie');
 const yearNum = y => parseInt(y, 10) || 0;
 const votesNum = i => parseInt(String(i.votes ?? '').replace(/\D/g, ''), 10) || 0;
+// IMDb votes in short form: 56.7K, 120K, 1.2M
+const fmtVotes = n => n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e5 ? `${Math.round(n / 1e3)}K` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+// "★ 6.4 (56.7K)": the IMDb rating and how many people voted
+const ratingLabel = it => it.rating != null ? `★ ${it.rating.toFixed(1)}${votesNum(it) ? ` (${fmtVotes(votesNum(it))})` : ''}` : '';
 // suggestions (Discover / Recommendations) only show titles with at least this many IMDb votes
 const MIN_VOTES = 50000;
 const popular = i => votesNum(i) >= MIN_VOTES;
@@ -719,7 +723,7 @@ function card(it, { discover = false, reasons = [], hideable = false, restorable
   const own = discover ? byId(it.imdbID) : null;
   if (own) it = own;
   const id = esc(it.imdbID);
-  const rating = it.rating != null ? `<span class="badge rating ${ratingClass(it.rating)}">★ ${it.rating.toFixed(1)}</span>` : '';
+  const rating = it.rating != null ? `<span class="badge rating ${ratingClass(it.rating)}">${ratingLabel(it)}</span>` : '';
   const op = it.stars ? `<span class="badge op stars-badge ${it.opinion}" title="${t('stars.title')}">${it.stars}★</span>`
     : it.opinion ? `<span class="badge op ${it.opinion}">${ICON[it.opinion]}</span>` : '';
   const people = it.director.length ? `${t('dir.short')} ${it.director.join(', ')}` : it.actors.slice(0, 2).join(', ');
@@ -785,7 +789,7 @@ function openDetail(id) {
       <div class="detail-info">
         <div class="detail-type">${typeLabel(it.type)} · ${esc(it.year)}${runtimeText(it, !inList) ? ' · ' + runtimeText(it, !inList) : ''}${it.country ? ' · ' + esc(it.country) : ''}</div>
         <h2>${esc(it.title)}</h2>
-        <div class="big-rating"><b>★ ${it.rating != null ? it.rating.toFixed(1) : '—'}</b><span class="muted">/ 10 IMDb${it.votes ? ' · ' + esc(it.votes) + ' ' + t('detail.votes') : ''}</span></div>
+        <div class="big-rating"><b>★ ${it.rating != null ? it.rating.toFixed(1) : '—'}</b><span class="muted">/ 10 IMDb${votesNum(it) ? ' · ' + fmtVotes(votesNum(it)) + ' ' + t('detail.votes') : ''}</span></div>
         ${chipList(it.genre, 'genre', tg)}
         <p class="plot">${esc(it.plot || t('detail.noPlot'))}</p>
         <dl>
@@ -1365,6 +1369,14 @@ let searchTimer, searchSeq = 0;
 $('#add-input').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 400); });
 $('#add-type').addEventListener('change', doSearch);
 
+// OMDb's search list has no rating or votes, so each result's details are fetched once and kept for the session
+const searchDetails = new Map();
+async function loadSearchDetails(ids) {
+  const missing = ids.filter(id => !searchDetails.has(id));
+  const responses = await Promise.allSettled(missing.map(id => omdb({ i: id })));
+  responses.forEach((res, i) => { if (res.status === 'fulfilled' && res.value.Response !== 'False') searchDetails.set(missing[i], mapDetails(res.value)); });
+}
+
 async function doSearch() {
   const q = $('#add-input').value.trim();
   const box = $('#add-results');
@@ -1382,8 +1394,10 @@ async function doSearch() {
       if ($('#add-type').value) params.type = $('#add-type').value;
       results = (await omdb(params)).Search;
     }
+    const list = results.filter(r => isId(r.imdbID));
+    await loadSearchDetails(list.map(r => r.imdbID));
     if (seq !== searchSeq) return;
-    box.innerHTML = results.filter(r => isId(r.imdbID)).map(resultRow).join('');
+    box.innerHTML = list.map(resultRow).join('');
   } catch (err) {
     if (seq === searchSeq) box.innerHTML = `<p class="hint error">${esc(err.message)}</p>`;
   }
@@ -1392,8 +1406,9 @@ async function doSearch() {
 function resultRow(r) {
   const id = esc(r.imdbID);
   const img = /^https:\/\//.test(r.Poster) ? `<img src="${esc(r.Poster)}" alt="" loading="lazy">` : '<div class="thumb"></div>';
+  const rating = searchDetails.has(r.imdbID) ? ratingLabel(searchDetails.get(r.imdbID)) : '';
   return `<div class="result">${img}
-    <div class="result-info"><strong>${esc(r.Title)}</strong><span>${esc(r.Year)} · ${typeLabel(r.Type)}</span></div>
+    <div class="result-info"><strong>${esc(r.Title)}</strong><span>${esc(r.Year)} · ${typeLabel(r.Type)}${rating ? ' · ' + rating : ''}</span></div>
     <div class="result-actions">${byId(r.imdbID)
       ? statusTag(byId(r.imdbID))
       : `<button class="btn sm primary" data-action="add" data-id="${id}">${ICON.plus} ${t('btn.toWatch')}</button>
