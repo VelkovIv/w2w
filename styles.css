@@ -128,7 +128,7 @@ body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version spa
 body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version .sep { display: none; }
 body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version { height: 1.25em; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
-.topbar h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; }
+.topbar h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; transition: font-size .35s ease; }
 .topbar p { margin-top: 4px; }
 
 /* ---------- Buttons ---------- */
@@ -162,7 +162,7 @@ body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version { h
 .icon-btn.danger:hover { color: var(--bad); }
 
 /* ---------- Filters ---------- */
-.filters { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 24px; display: grid; gap: 12px; }
+.filters { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 24px; display: grid; gap: 12px; max-height: 1000px; transition: max-height .35s ease, padding .35s ease, margin .35s ease, gap .35s ease, opacity .25s ease, border-width .35s ease; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .search-wrap svg { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
 .search-wrap input { padding-left: 42px; width: 100%; }
@@ -189,6 +189,10 @@ input[type=range] { padding: 0; accent-color: var(--accent); background: transpa
 
 /* ---------- Grid & Cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; }
+/* a section folds with a smooth height change; the padding keeps hover shadows inside the clip */
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .35s ease, opacity .25s ease; }
+.fold-inner { min-height: 0; overflow: hidden; padding: 6px; margin: -6px; }
+.fold.folded { grid-template-rows: 0fr; opacity: 0; }
 .card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
   overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
@@ -431,10 +435,12 @@ button.chip:hover { border-color: var(--accent); color: var(--text); }
 
 /* Compact header while scrolling: no transition, so the page height doesn't keep changing under the scroll */
 html { overflow-anchor: none; }
+/* the header and its title change size smoothly */
+.sticky-head, .sticky-head .topbar { transition: padding .35s ease, margin .35s ease, box-shadow .35s ease; }
 .sticky-head.compact { padding-top: 10px; padding-bottom: 10px; box-shadow: 0 10px 30px -15px rgba(0, 0, 0, .8); }
 .sticky-head.compact .topbar { margin-bottom: 10px; align-items: center; }
 .sticky-head.compact .topbar h1 { font-size: 1.2rem; }
-.sticky-head.compact #view-sub { display: none; }
+.sticky-head.compact #view-sub { max-height: 0; opacity: 0; margin: 0; }
 .sticky-head.compact .mobile-logo { width: 28px; height: 28px; }
 .sticky-head.compact .btn.primary { padding: 8px 14px; }
 .sticky-head.compact .filters { padding: 10px; gap: 10px; }
@@ -442,7 +448,9 @@ html { overflow-anchor: none; }
 .sticky-head.compact.expanded .compact-toggle { background: var(--panel-2); border-color: var(--accent); }
 .sticky-head.compact.no-filters .compact-toggle { display: none; }
 .sticky-head.compact.no-filters .topbar { margin-bottom: 0; }
-.sticky-head.compact:not(.expanded) .collapsible { display: none !important; }
+/* the filter rows fold away smoothly when the header is compact */
+.collapsible { max-height: 400px; transition: max-height .35s ease, opacity .25s ease, margin .35s ease, padding .35s ease; }
+.sticky-head.compact:not(.expanded) .collapsible { max-height: 0; opacity: 0; margin: 0; padding-top: 0; padding-bottom: 0; visibility: hidden; }
 
 /* Hover effects only on devices with a real pointer */
 @media (hover: none) {
@@ -467,7 +475,7 @@ html { overflow-anchor: none; }
   .compact-toggle svg { width: 20px; height: 20px; }
   .sticky-head.expanded .compact-toggle { background: var(--panel-2); border-color: var(--accent); color: var(--accent); }
   .sticky-head.no-filters .compact-toggle { display: none; }
-  .sticky-head:not(.expanded) .filters { display: none; }
+  .sticky-head:not(.expanded) .filters { max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; margin-bottom: 0; opacity: 0; overflow: hidden; visibility: hidden; }
   .sticky-head:not(.expanded) .topbar { margin-bottom: 0; }
   .topbar { flex-wrap: nowrap; align-items: center; }
   .topbar h1 { font-size: 1.4rem; }

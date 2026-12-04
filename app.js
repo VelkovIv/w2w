@@ -603,6 +603,8 @@ let fadedView = null;
 const gridOpen = () => fadedView === state.view ? '<div class="grid">' : '<div class="grid enter">';
 // a section header that folds its grid away; the fold state is kept per section
 const isFolded = key => !!state.collapsed[key];
+// opens the wrapper that animates a section's height; close it with three </div>s after the cards
+const foldOpen = folded => `<div class="fold${folded ? ' folded' : ''}"><div class="fold-inner">`;
 const sectionHead = (key, label, count) => `<h3 class="sec-toggle${isFolded(key) ? ' folded' : ''}" data-action="toggle-section" data-key="${esc(key)}">${label} <span class="muted small">${count}</span>${ICON.chev}</h3>`;
 
 function render() {
@@ -673,7 +675,7 @@ function renderList() {
       const part = list.filter(i => i.type === ty);
       const key = 'towatch:' + ty;
       return part.length ? `<div class="subsection">${sectionHead(key, ty === 'movie' ? t('rec.movies') : t('rec.series'), part.length)}
-        ${isFolded(key) ? '' : `${gridOpen()}${part.map(i => card(i)).join('')}</div>`}</div>` : '';
+        ${foldOpen(isFolded(key))}${gridOpen()}${part.map(i => card(i)).join('')}</div></div></div></div>` : '';
     }).join('');
   } else {
     c.innerHTML = `${gridOpen()}${list.map(i => card(i)).join('')}</div>`;
@@ -842,43 +844,53 @@ async function loadTrailer(id, it) {
 }
 
 /* ---------- Recommendations ---------- */
+// The taste profile: how much the user likes each genre, director and actor.
+// Built from rated titles (optionally one viewer's), then adjusted by the taste edits.
 function buildProfile(viewer = state.recViewer) {
-  const p = { genre: new Map(), director: new Map(), actors: new Map(), rated: 0 };
-  const add = (m, kind, k, w) => { if (!state.tasteOff.includes(kind + ':' + k)) m.set(k, (m.get(k) || 0) + w); };
-  state.items.forEach(it => {
-    if (!it.opinion) return;
-    if (viewer && !viewersOf(it).includes(viewer)) return;
-    const w = it.stars ? (it.stars - 2.5) / 1.5 : (it.opinion === 'like' ? 1 : -1);
-    p.rated++;
-    it.genre.forEach(g => add(p.genre, 'genre', g, w));
-    it.director.forEach(d => add(p.director, 'director', d, 2 * w));
-    it.actors.slice(0, 4).forEach(a => add(p.actors, 'actor', a, 1.5 * w));
+  const profile = { genre: new Map(), director: new Map(), actors: new Map(), rated: 0 };
+  // a name the user removed from the taste (tasteOff) adds nothing
+  const addWeight = (map, kind, name, weight) => {
+    if (!state.tasteOff.includes(kind + ':' + name)) map.set(name, (map.get(name) || 0) + weight);
+  };
+  state.items.forEach(item => {
+    if (!item.opinion) return;
+    if (viewer && !viewersOf(item).includes(viewer)) return;
+    // with stars: 0.5 gives about -1.3, 3 gives 0.33, 5 gives 1.67; without stars a like is +1 and a dislike -1
+    const weight = item.stars ? (item.stars - 2.5) / 1.5 : (item.opinion === 'like' ? 1 : -1);
+    profile.rated++;
+    item.genre.forEach(name => addWeight(profile.genre, 'genre', name, weight));
+    item.director.forEach(name => addWeight(profile.director, 'director', name, 2 * weight));
+    item.actors.slice(0, 4).forEach(name => addWeight(profile.actors, 'actor', name, 1.5 * weight));
   });
-  // added by hand: counts as a strong like, unless the user removed it
-  const ADDED_W = { genre: 3, director: 4, actor: 3 };
-  state.tasteAdd.forEach(k => {
-    const i = k.indexOf(':'), kind = k.slice(0, i), name = k.slice(i + 1);
-    if (state.tasteOff.includes(k)) return;
-    const m = kind === 'actor' ? p.actors : p[kind];
-    m.set(name, (m.get(name) || 0) + ADDED_W[kind]);
+  // favourites added by hand count as a strong like, unless the user removed them
+  const ADDED_WEIGHT = { genre: 3, director: 4, actor: 3 };
+  state.tasteAdd.forEach(entry => {
+    const colon = entry.indexOf(':');
+    const kind = entry.slice(0, colon), name = entry.slice(colon + 1);
+    if (state.tasteOff.includes(entry)) return;
+    const map = kind === 'actor' ? profile.actors : profile[kind];
+    map.set(name, (map.get(name) || 0) + ADDED_WEIGHT[kind]);
   });
-  return p;
+  return profile;
 }
 
-function scoreItem(it, p) {
-  const parts = [];
-  it.genre.forEach(g => { const v = p.genre.get(g); if (v) parts.push({ v, t: tg(g) }); });
-  it.director.forEach(d => { const v = p.director.get(d); if (v) parts.push({ v, t: t('reason.dir', { name: d }) }); });
-  it.actors.forEach(a => { const v = p.actors.get(a); if (v) parts.push({ v, t: a }); });
-  let s = parts.reduce((sum, x) => sum + x.v, 0);
-  if (it.rating != null) s += (it.rating - 7) * 1.5;
-  const reasons = parts.filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3).map(x => x.t);
-  if (it.rating >= 8.5) reasons.push(t('reason.top'));
-  return { it, s, reasons };
+// How well a title fits the taste profile: a score, plus up to three short reasons ("because …")
+function scoreTitle(item, profile) {
+  const matches = [];
+  item.genre.forEach(name => { const weight = profile.genre.get(name); if (weight) matches.push({ weight, label: tg(name) }); });
+  item.director.forEach(name => { const weight = profile.director.get(name); if (weight) matches.push({ weight, label: t('reason.dir', { name }) }); });
+  item.actors.forEach(name => { const weight = profile.actors.get(name); if (weight) matches.push({ weight, label: name }); });
+  let score = matches.reduce((sum, m) => sum + m.weight, 0);
+  // an IMDb rating above or below 7 moves the score
+  if (item.rating != null) score += (item.rating - 7) * 1.5;
+  const reasons = matches.filter(m => m.weight > 0).sort((a, b) => b.weight - a.weight).slice(0, 3).map(m => m.label);
+  if (item.rating >= 8.5) reasons.push(t('reason.top'));
+  return { it: item, s: score, reasons };
 }
 
-function topEntries(map, n = 6) {
-  return [...map].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+// the names with the highest positive weight, e.g. the top three genres
+function topEntries(map, limit = 6) {
+  return [...map].filter(([, weight]) => weight > 0).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name]) => name);
 }
 
 const likedFor = viewer => state.items
@@ -935,7 +947,7 @@ async function loadRecs(force = false) {
       const fatal = res.find(x => x.status === 'rejected' && x.reason?.fatal);
       if (fatal) throw fatal.reason;
       res.forEach((x, i) => {
-        if (x.status === 'fulfilled' && x.value && popular(x.value)) out.push({ it: x.value, because: batch[i].because, s: batch[i].score * 2 + scoreItem(x.value, p).s });
+        if (x.status === 'fulfilled' && x.value && popular(x.value)) out.push({ it: x.value, because: batch[i].because, s: batch[i].score * 2 + scoreTitle(x.value, p).s });
       });
     }
     r.items = out.sort((a, b) => b.s - a.s);
@@ -958,8 +970,8 @@ function renderRecommend() {
 
   // a viewer sees titles marked for them or not assigned to anyone yet
   const viewerOk = it => !state.recViewer || !viewersOf(it).length || viewersOf(it).includes(state.recViewer);
-  const watchlist = state.items.filter(i => i.status === 'towatch' && viewerOk(i) && !hiddenRec(i.imdbID)).map(i => scoreItem(i, p)).sort((a, b) => b.s - a.s);
-  const candidates = freshSeeds().map(id => scoreItem(state.discover[id], p)).sort((a, b) => b.s - a.s);
+  const watchlist = state.items.filter(i => i.status === 'towatch' && viewerOk(i) && !hiddenRec(i.imdbID)).map(i => scoreTitle(i, p)).sort((a, b) => b.s - a.s);
+  const candidates = freshSeeds().map(id => scoreTitle(state.discover[id], p)).sort((a, b) => b.s - a.s);
   const missing = SEED.some(id => !state.discover[id] && !byId(id));
 
   const byType = (entries, limit, toCard, emptyText, sec) => [['movie', t('rec.movies')], ['series', t('rec.series')]]
@@ -968,12 +980,14 @@ function renderRecommend() {
       const list = entries.filter(e => e.it.type === ty).slice(0, limit);
       const key = sec + ':' + ty;
       return `<div class="subsection">${sectionHead(key, label, list.length)}
-        ${!list.length ? `<p class="muted small">${emptyText}</p>` : isFolded(key) ? '' : `${gridOpen()}${list.map(toCard).join('')}</div>`}</div>`;
+        ${!list.length ? `<p class="muted small">${emptyText}</p>` : `${foldOpen(isFolded(key))}${gridOpen()}${list.map(toCard).join('')}</div></div></div>`}</div>`;
     }).join('');
 
   const addedOf = kind => state.tasteAdd.filter(k => k.startsWith(kind + ':')).map(k => k.slice(kind.length + 1));
   const withAdded = (top, kind) => [...new Set([...top, ...addedOf(kind)])];
-  const tg2 = withAdded(topEntries(p.genre), 'genre'), td = withAdded(topEntries(p.director, 5), 'director'), ta = withAdded(topEntries(p.actors, 6), 'actor');
+  const topGenres = withAdded(topEntries(p.genre), 'genre');
+  const topDirectors = withAdded(topEntries(p.director, 5), 'director');
+  const topActors = withAdded(topEntries(p.actors, 6), 'actor');
   const chips = (arr, key, fn = x => x) => arr.length
     ? `<div class="chips">${arr.map(v => state.tasteEdit
       ? `<button class="chip" data-action="taste-off" data-key="${key}" data-value="${esc(v)}">${esc(fn(v))} ×</button>`
@@ -998,9 +1012,9 @@ function renderRecommend() {
     ${hasTaste ? `<button class="btn ${state.tasteEdit ? 'primary' : 'ghost'} sm taste-edit-btn" data-action="taste-edit">${state.tasteEdit ? t('taste.done') : t('taste.edit')}</button>` : ''}</div>`;
   html += hasTaste
     ? `<div class="panel taste">
-        <div><h4>${t('rec.genres')}</h4>${chips(tg2, 'genre', tg)}</div>
-        <div><h4>${t('rec.directors')}</h4>${chips(td, 'director')}</div>
-        <div><h4>${t('rec.actors')}</h4>${chips(ta, 'actor')}</div>
+        <div><h4>${t('rec.genres')}</h4>${chips(topGenres, 'genre', tg)}</div>
+        <div><h4>${t('rec.directors')}</h4>${chips(topDirectors, 'director')}</div>
+        <div><h4>${t('rec.actors')}</h4>${chips(topActors, 'actor')}</div>
         ${tasteAddRow}
       </div>`
     : `<div class="panel muted">${t('rec.rateHint')}</div>`;
@@ -1658,10 +1672,11 @@ window.addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     const head = $('.sticky-head');
     const y = window.scrollY;
-    // a wide band between the two thresholds keeps the header from toggling back and forth
-    const scrollable = document.documentElement.scrollHeight - window.innerHeight > 300;
+    // scrolling down shrinks the header; it expands again only at the very top.
+    // The page must stay long after shrinking, otherwise the browser pulls the scroll back to 0 and the header toggles.
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight > 600;
     if (y > 120 && scrollable) head.classList.add('compact');
-    else if (y < 40) {
+    else if (y <= 0) {
       head.classList.remove('compact');
       // on phones the funnel controls the panel, so keep it as the user left it
       if (!isMobile.matches) head.classList.remove('expanded');
