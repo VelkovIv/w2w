@@ -8,6 +8,8 @@ window.W2W_CLOUD = enabled;
 
 const $ = s => document.querySelector(s);
 const app = () => window.W2W;
+// device only: the titles the cloud had at our last sync (see onRemote)
+const LS_SYNCED = 'cinelist.syncedIds';
 
 const AUTH_ERRORS = {
   'auth/unauthorized-domain': 'auth.err.domain',
@@ -49,6 +51,7 @@ async function initCloud() {
   let unsub = null;
   let unsubSettings = null;
   let timer = null;
+  const rememberSynced = () => localStorage.setItem(LS_SYNCED, JSON.stringify([...synced.keys()]));
 
   $('#auth-google').onclick = async () => {
     const provider = new A.GoogleAuthProvider();
@@ -67,6 +70,7 @@ async function initCloud() {
   const doSignOut = async () => {
     stopSync();
     app().clearLocal();
+    localStorage.removeItem(LS_SYNCED);
     await A.signOut(auth);
     location.reload();
   };
@@ -105,6 +109,7 @@ async function initCloud() {
         op === 'set' ? batch.set(F.doc(itemsCol, id), data) : batch.delete(F.doc(itemsCol, id)));
       await batch.commit();
     }
+    rememberSynced();
   }
 
   function scheduleSync() {
@@ -116,14 +121,17 @@ async function initCloud() {
     const remote = snap.docs.map(d => d.data());
     const local = app().items();
     if (first) {
-      if (!remote.length && local.length) {
-        // first login on a device with an existing local list: upload it
-        synced = new Map();
-        scheduleSync();
-        return;
-      }
+      // Merge on the first snapshot. A title the cloud had at our last sync and that is gone now was deleted
+      // on another device, so it goes. A title this device has that the cloud never had is new here: keep it and upload it.
+      let knownIds = [];
+      try { knownIds = JSON.parse(localStorage.getItem(LS_SYNCED)) || []; } catch { /* unreadable: treat as nothing known */ }
+      const known = new Set(knownIds);
+      const remoteIds = new Set(remote.map(i => i.imdbID));
+      const newHere = local.filter(i => !remoteIds.has(i.imdbID) && !known.has(i.imdbID));
       synced = new Map(remote.map(i => [i.imdbID, stable(i)]));
-      app().applyRemote(remote);
+      app().applyRemote([...remote, ...newHere]);
+      rememberSynced();
+      if (newHere.length) scheduleSync();
       return;
     }
     // keep local edits/deletions that are not pushed yet
@@ -133,6 +141,7 @@ async function initCloud() {
     const merged = remote.filter(i => !deleted.has(i.imdbID)).map(i => dirty.get(i.imdbID) || i);
     dirty.forEach((v, k) => { if (!synced.has(k)) merged.push(v); });
     app().applyRemote(merged);
+    rememberSynced();
     if (dirty.size || deleted.size) scheduleSync();
   }
 
