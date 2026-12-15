@@ -78,7 +78,7 @@ const PLATFORMS = {
 };
 
 // Pool of highly rated IMDb titles used for "discover" suggestions
-const SEED = [
+const SEED_IDS = [
   'tt0111161', 'tt0068646', 'tt0468569', 'tt0071562', 'tt0050083', 'tt0108052', 'tt0167260',
   'tt0110912', 'tt0060196', 'tt0120737', 'tt0109830', 'tt0137523', 'tt1375666', 'tt0167261',
   'tt0080684', 'tt0133093', 'tt0099685', 'tt0073486', 'tt0114369', 'tt0816692', 'tt0102926',
@@ -88,18 +88,18 @@ const SEED = [
   'tt0108778', 'tt2442560', 'tt5753856'
 ];
 
-const svg = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+const svgIcon = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
 const ICON = {
-  check: svg('<path d="M20 6 9 17l-5-5"/>'),
-  like: svg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
-  dislike: svg('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
-  trash: svg('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
-  undo: svg('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
-  plus: svg('<path d="M12 5v14M5 12h14"/>'),
-  play: svg('<path d="M7 4l13 8-13 8z"/>'),
-  pause: svg('<path d="M8 5v14M16 5v14"/>'),
-  hide: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
-  chev: svg('<path d="m6 9 6 6 6-6"/>')
+  check: svgIcon('<path d="M20 6 9 17l-5-5"/>'),
+  like: svgIcon('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
+  dislike: svgIcon('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
+  trash: svgIcon('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+  undo: svgIcon('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
+  plus: svgIcon('<path d="M12 5v14M5 12h14"/>'),
+  play: svgIcon('<path d="M7 4l13 8-13 8z"/>'),
+  pause: svgIcon('<path d="M8 5v14M16 5v14"/>'),
+  hide: svgIcon('<path d="M18 6 6 18M6 6l12 12"/>'),
+  chev: svgIcon('<path d="m6 9 6 6 6-6"/>')
 };
 
 const FLAGS = {
@@ -108,15 +108,15 @@ const FLAGS = {
 };
 
 /* ---------- Helpers ---------- */
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const isId = id => /^tt\d{6,10}$/.test(id);
-const split = s => (!s || s === 'N/A') ? [] :
+const query = s => document.querySelector(s);
+const queryAll = s => document.querySelectorAll(s);
+const readStored = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isImdbId = id => /^tt\d{6,10}$/.test(id);
+const splitNames = s => (!s || s === 'N/A') ? [] :
   [...new Set(s.split(',').map(x => x.replace(/\s*\(.*?\)/g, '').trim()).filter(Boolean))];
 const ratingClass = r => r >= 8 ? 'high' : r >= 6.5 ? 'mid' : 'low';
-const typeLabel = type => type === 'series' ? t('type.seriesOne') : t('type.movie');
+const typeLabel = type => type === 'series' ? translate('type.seriesOne') : translate('type.movie');
 const yearNum = y => parseInt(y, 10) || 0;
 const votesNum = i => parseInt(String(i.votes ?? '').replace(/\D/g, ''), 10) || 0;
 // IMDb votes in short form: 56.7K, 120K, 1.2M
@@ -135,7 +135,7 @@ const ratingLabel = it => {
 // the big rating in the details: "★ 6.4 / 10 IMDb · 56.7K гласа"
 const bigRatingHtml = it => {
   const r = shownRating(it);
-  return `<div class="big-rating"><b>★ ${r ? r.value.toFixed(1) : '—'}</b><span class="muted">/ 10 ${r ? r.source : 'IMDb'}${r?.votes ? ' · ' + fmtVotes(r.votes) + ' ' + t('detail.votes') : ''}</span></div>`;
+  return `<div class="big-rating"><b>★ ${r ? r.value.toFixed(1) : '—'}</b><span class="muted">/ 10 ${r ? r.source : 'IMDb'}${r?.votes ? ' · ' + fmtVotes(r.votes) + ' ' + translate('detail.votes') : ''}</span></div>`;
 };
 // Recommendations and the seed lists only show titles with at least this many IMDb votes (Discover uses its votes slider)
 const MIN_VOTES = 50000;
@@ -150,13 +150,13 @@ const votesToPos = v => { let best = 0; for (let p = 1; p <= 100; p++) if (Math.
 // the number field takes digits only; an empty or invalid field means no minimum
 const readVotesInput = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
 // errors that make further requests pointless (missing/invalid key, daily limit)
-const fail = (msg, fatal = false) => Object.assign(new Error(msg), { fatal });
+const apiError = (msg, fatal = false) => Object.assign(new Error(msg), { fatal });
 
 const defaultFilters = () => ({ q: '', actor: '', director: '', genre: '', type: '', progress: '', opinion: '', viewer: '', minRating: 6, minVotes: VOTES_MIN, sort: 'added' });
 const defaultCriteria = () => ({ type: 'both', keyword: '', studio: '', genres: [], actor: '', director: '', minRating: 6, minVotes: VOTES_MIN, yearFrom: '', yearTo: '', lang: '', sort: 'popularity' });
 
 function loadCriteria() {
-  const c = { ...defaultCriteria(), ...load(LS_CRITERIA, {}) };
+  const c = { ...defaultCriteria(), ...readStored(LS_CRITERIA, {}) };
   // the saved IMDb minimum from before the default moved to 6; apply the new default once
   if (!localStorage.getItem(LS_MIN_DEFAULT)) {
     c.minRating = defaultCriteria().minRating;
@@ -168,8 +168,8 @@ function loadCriteria() {
 }
 
 const state = {
-  items: load(LS_ITEMS, []),
-  discover: load(LS_DISCOVER, {}),
+  items: readStored(LS_ITEMS, []),
+  discover: readStored(LS_DISCOVER, {}),
   view: 'towatch',
   f: defaultFilters(),
   detailId: null,
@@ -177,20 +177,20 @@ const state = {
   disc: { criteria: loadCriteria(), results: [], page: 0, more: false, loading: false, tvList: null, error: '' },
   recViewer: '',
   recType: '',
-  recHidden: load(LS_REC_HIDDEN, []).filter(h => isId(h?.imdbID)),
-  tasteOff: load(LS_TASTE_OFF, []),
-  tasteAdd: load(LS_TASTE_ADD, []),
+  recHidden: readStored(LS_REC_HIDDEN, []).filter(h => isImdbId(h?.imdbID)),
+  tasteOff: readStored(LS_TASTE_OFF, []),
+  tasteAdd: readStored(LS_TASTE_ADD, []),
   tasteEdit: false,
-  collapsed: load(LS_COLLAPSED, {}),
+  collapsed: readStored(LS_COLLAPSED, {}),
   recs: { items: [], loading: false, sig: '', error: '' }
 };
-const imdbMap = load(LS_IMDBMAP, {});
-const tmdbFromImdb = load(LS_TMDBMAP, {});
+const imdbMap = readStored(LS_IMDBMAP, {});
+const tmdbFromImdb = readStored(LS_TMDBMAP, {});
 const recCache = new Map();
 // titles marked "Не ми харесва": full item snapshots, so the section can show them even when they are not in the list
 const hiddenRec = id => state.recHidden.some(h => h.imdbID === id);
 // suggestions from the seed list that are not in the lists yet and not hidden
-const freshSeeds = () => SEED.filter(id => state.discover[id] && !byId(id) && popular(state.discover[id]) && !hiddenRec(id));
+const freshSeeds = () => SEED_IDS.filter(id => state.discover[id] && !byId(id) && popular(state.discover[id]) && !hiddenRec(id));
 // To watch: the IMDb slider starts at the lowest rating in the list (0.5 steps), so every title shows
 const lowestTowatch = () => {
   const r = state.items.filter(i => i.status === 'towatch').map(i => i.rating ?? 0);
@@ -207,10 +207,10 @@ const isLiked = it => it.stars ? it.stars >= 3 : it.opinion === 'like';
 
 const starClass = (v, n) => v >= n ? 'full' : v >= n - 0.5 ? 'half' : '';
 const starsHtml = (it, cls = '') => {
-  const id = esc(it.imdbID);
+  const id = escapeHtml(it.imdbID);
   const v = it.stars || 0;
-  return `<div class="stars ${cls}" title="${t('stars.title')}" data-value="${v}">${[1, 2, 3, 4, 5].map(n =>
-    `<span class="star ${starClass(v, n)}">★<button class="hit l" data-action="rate" data-id="${id}" data-value="${n - 0.5}" title="${t('stars.of', { n: n - 0.5 })}"></button><button class="hit r" data-action="rate" data-id="${id}" data-value="${n}" title="${t('stars.of', { n })}"></button></span>`).join('')}${v ? `<span class="stars-val">${v}</span>` : ''}</div>`;
+  return `<div class="stars ${cls}" title="${translate('stars.title')}" data-value="${v}">${[1, 2, 3, 4, 5].map(n =>
+    `<span class="star ${starClass(v, n)}">★<button class="hit l" data-action="rate" data-id="${id}" data-value="${n - 0.5}" title="${translate('stars.of', { n: n - 0.5 })}"></button><button class="hit r" data-action="rate" data-id="${id}" data-value="${n}" title="${translate('stars.of', { n })}"></button></span>`).join('')}${v ? `<span class="stars-val">${v}</span>` : ''}</div>`;
 };
 
 function paintStars(box, v) {
@@ -228,18 +228,18 @@ document.addEventListener('mouseout', e => {
   if (box && !box.contains(e.relatedTarget)) paintStars(box, parseFloat(box.dataset.value) || 0);
 });
 
-const statusInfo = it => it.status === 'watched' ? ['watched', t('status.watched')]
-  : it.watching ? ['watching', t('status.watching')] : ['towatch', t('status.towatch')];
+const statusInfo = it => it.status === 'watched' ? ['watched', translate('status.watched')]
+  : it.watching ? ['watching', translate('status.watching')] : ['towatch', translate('status.towatch')];
 const statusTag = it => { const [cls, text] = statusInfo(it); return `<span class="tag status ${cls}">${text}</span>`; };
 
-// the season counter with the episode length; shown for every series in To watch, watching or not
+// the season counter for series that are still in To watch; their episode length is shown next to the year instead
 function seasonHtml(it) {
   if (it.type !== 'series' || it.status !== 'towatch') return '';
-  const id = esc(it.imdbID);
-  return `<div class="season">${t('season')}
-    <button class="step" data-action="season" data-id="${id}" data-value="-1" title="${t('season.prev')}">−</button>
+  const id = escapeHtml(it.imdbID);
+  return `<div class="season">${translate('season')}
+    <button class="step" data-action="season" data-id="${id}" data-value="-1" title="${translate('season.prev')}">−</button>
     <b>${it.season || 0}</b>${it.totalSeasons ? `<span class="muted">/ ${it.totalSeasons}</span>` : ''}
-    <button class="step" data-action="season" data-id="${id}" data-value="1" title="${t('season.next')}">+</button></div>`;
+    <button class="step" data-action="season" data-id="${id}" data-value="1" title="${translate('season.next')}">+</button></div>`;
 }
 const personCache = new Map();
 const keywordCache = new Map();
@@ -255,37 +255,37 @@ function toast(msg, type = 'ok') {
   const toastEl = document.createElement('div');
   toastEl.className = 'toast ' + type;
   toastEl.textContent = msg;
-  $('#toasts').append(toastEl);
+  query('#toasts').append(toastEl);
   setTimeout(() => toastEl.classList.add('out'), 2600);
   setTimeout(() => toastEl.remove(), 3000);
 }
 
 /* ---------- OMDb API ---------- */
-async function omdb(params) {
+async function fetchOmdb(params) {
   const key = localStorage.getItem(LS_KEY);
   if (!key) {
     openSettings();
-    throw fail(t('err.noOmdb'), true);
+    throw apiError(translate('err.noOmdb'), true);
   }
   const res = await fetch('https://www.omdbapi.com/?' + new URLSearchParams({ apikey: key, ...params }));
   const d = await res.json().catch(() => ({ Response: 'False', Error: 'HTTP ' + res.status }));
   if (d.Response === 'False') {
     const map = { 'Movie not found!': 'err.notFound', 'Invalid API key!': 'err.badKey', 'Too many results.': 'err.tooMany', 'Request limit reached!': 'err.limit' };
-    throw fail(map[d.Error] ? t(map[d.Error]) : (d.Error || t('err.request')), d.Error === 'Invalid API key!' || d.Error === 'Request limit reached!');
+    throw apiError(map[d.Error] ? translate(map[d.Error]) : (d.Error || translate('err.request')), d.Error === 'Invalid API key!' || d.Error === 'Request limit reached!');
   }
   return d;
 }
 
 function mapDetails(d) {
-  const directors = split(d.Director);
+  const directors = splitNames(d.Director);
   return {
     imdbID: d.imdbID,
     title: d.Title,
     year: d.Year,
     type: d.Type === 'series' ? 'series' : 'movie',
-    genre: split(d.Genre),
-    director: directors.length ? directors : split(d.Writer).slice(0, 3),
-    actors: split(d.Actors),
+    genre: splitNames(d.Genre),
+    director: directors.length ? directors : splitNames(d.Writer).slice(0, 3),
+    actors: splitNames(d.Actors),
     rating: d.imdbRating && d.imdbRating !== 'N/A' ? parseFloat(d.imdbRating) : null,
     votes: d.imdbVotes !== 'N/A' ? d.imdbVotes : '',
     poster: /^https:\/\//.test(d.Poster) ? d.Poster : '',
@@ -297,8 +297,8 @@ function mapDetails(d) {
 }
 
 async function addTitle(id, status = 'towatch') {
-  if (byId(id)) { toast(t('toast.already'), 'warn'); return; }
-  const details = state.discover[id] || state.disc.results.find(x => x.imdbID === id) || mapDetails(await omdb({ i: id, plot: 'full' }));
+  if (byId(id)) { toast(translate('toast.already'), 'warn'); return; }
+  const details = state.discover[id] || state.disc.results.find(x => x.imdbID === id) || mapDetails(await fetchOmdb({ i: id, plot: 'full' }));
   const item = {
     ...details, status, opinion: null, viewers: [], addedAt: Date.now(),
     watchedAt: status === 'watched' ? Date.now() : null,
@@ -308,7 +308,7 @@ async function addTitle(id, status = 'towatch') {
   save();
   render();
   fillFromTmdb().catch(() => {});
-  toast(status === 'watched' ? t('toast.addedWatched', { title: item.title }) : t('toast.added', { title: item.title }));
+  toast(status === 'watched' ? translate('toast.addedWatched', { title: item.title }) : translate('toast.added', { title: item.title }));
 }
 
 /* ---------- Actions ---------- */
@@ -318,7 +318,7 @@ async function handleAction(action, el) {
 
   switch (action) {
     case 'open': return openDetail(id);
-    case 'open-add': openModal('add'); $('#add-input').focus(); return;
+    case 'open-add': openModal('add'); query('#add-input').focus(); return;
     case 'open-settings': return openSettings();
     case 'save-tmdb': return saveTmdbKey();
     case 'discover-search': return runDiscover(true);
@@ -345,7 +345,7 @@ async function handleAction(action, el) {
       list.forEach((it, idx) => state.items.unshift({ ...it, status: 'towatch', opinion: null, viewers: [], addedAt: now - idx, watchedAt: null }));
       save();
       render();
-      return toast(t('toast.addedMany', { n: list.length }));
+      return toast(translate('toast.addedMany', { n: list.length }));
     }
     case 'add-candidates': {
       const list = freshSeeds().map(id => state.discover[id]);
@@ -353,13 +353,13 @@ async function handleAction(action, el) {
       list.forEach((it, idx) => state.items.unshift({ ...it, status: 'towatch', opinion: null, viewers: [], addedAt: now - idx, watchedAt: null }));
       save();
       render();
-      return toast(t('toast.addedMany', { n: list.length }));
+      return toast(translate('toast.addedMany', { n: list.length }));
     }
     case 'close-modal': return closeModals();
     case 'reset-filters': state.f = defaultFilters(); if (state.view === 'towatch') state.f.minRating = lowestTowatch(); syncFilterInputs(); return renderList();
     case 'save-key': return saveKey();
     case 'export': return exportData();
-    case 'import': return $('#import-file').click();
+    case 'import': return query('#import-file').click();
     case 'clear-all': return clearAll();
     case 'refresh-ratings': return refreshRatings(el);
     case 'load-discover': return loadDiscover();
@@ -369,7 +369,7 @@ async function handleAction(action, el) {
       localStorage.setItem(LS_SIDEBAR, pinned ? '1' : '0');
       return;
     }
-    case 'toggle-filters': return $('.sticky-head').classList.toggle('expanded');
+    case 'toggle-filters': return query('.sticky-head').classList.toggle('expanded');
     case 'toggle-lang': return setLang(LANG === 'bg' ? 'en' : 'bg');
     case 'viewer-add': return addViewer();
     case 'viewer-remove': return removeViewer(el.dataset.value);
@@ -382,7 +382,7 @@ async function handleAction(action, el) {
       return render();
     case 'rec-hide': {
       const item = byId(id) || state.discover[id] || state.disc.results.find(x => x.imdbID === id) || state.recs.items.find(x => x.it.imdbID === id)?.it;
-      if (!isId(id) || !item) return;
+      if (!isImdbId(id) || !item) return;
       setRecHidden([...state.recHidden.filter(h => h.imdbID !== id), item]);
       closeModals();
       return render();
@@ -413,11 +413,11 @@ async function handleAction(action, el) {
       return render();
     }
     case 'taste-add': {
-      const kind = $('#taste-kind').value;
-      const raw = $('#taste-value').value.trim().toLowerCase();
+      const kind = query('#taste-kind').value;
+      const raw = query('#taste-value').value.trim().toLowerCase();
       const names = kind === 'genre' ? GENRES.map(g => g.key) : [...new Set(state.items.flatMap(i => kind === 'director' ? i.director : i.actors))];
-      const value = names.find(n => n.toLowerCase() === raw || (kind === 'genre' && tg(n).toLowerCase() === raw));
-      if (!raw || !value) return toast(t('taste.notFound'), 'error');
+      const value = names.find(n => n.toLowerCase() === raw || (kind === 'genre' && translateGenre(n).toLowerCase() === raw));
+      if (!raw || !value) return toast(translate('taste.notFound'), 'error');
       const entry = kind + ':' + value;
       setTasteOff(state.tasteOff.filter(x => x !== entry));
       setTasteAdd([...state.tasteAdd.filter(x => x !== entry), entry]);
@@ -437,7 +437,7 @@ async function handleAction(action, el) {
 
     case 'add':
     case 'add-watched': {
-      if (!isId(id)) return;
+      if (!isImdbId(id)) return;
       el.disabled = true;
       try {
         await addTitle(id, action === 'add' ? 'towatch' : 'watched');
@@ -476,11 +476,11 @@ async function handleAction(action, el) {
     }
     case 'watched':
       Object.assign(it, { status: 'watched', watching: false, newSeason: false, watchedAt: Date.now(), seenSeasons: it.totalSeasons || it.season || null });
-      toast(t('toast.finished', { title: it.title }));
+      toast(translate('toast.finished', { title: it.title }));
       break;
     case 'unwatch':
       Object.assign(it, { status: 'towatch', watchedAt: null, newSeason: false });
-      toast(t('toast.movedBack', { title: it.title }));
+      toast(translate('toast.movedBack', { title: it.title }));
       break;
     case 'rate': {
       const n = parseFloat(el.dataset.value);
@@ -502,7 +502,7 @@ async function handleAction(action, el) {
       break;
     }
     case 'remove':
-      if (!confirm(t('confirm.remove', { title: it.title }))) return;
+      if (!confirm(translate('confirm.remove', { title: it.title }))) return;
       state.items = state.items.filter(i => i !== it);
       closeModals();
       break;
@@ -510,7 +510,7 @@ async function handleAction(action, el) {
   }
   save();
   if (!patchCard(id)) render();
-  if (state.detailId === id && !$('#modal-detail').hidden) openDetail(id);
+  if (state.detailId === id && !query('#modal-detail').hidden) openDetail(id);
 }
 
 document.addEventListener('click', e => {
@@ -523,11 +523,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModals();
   if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
     e.preventDefault();
-    $('#f-q').focus();
+    query('#f-q').focus();
   }
 });
 
-$$('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => {
+queryAll('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => {
   const prev = state.view;
   state.view = b.dataset.view;
   if (state.view === 'towatch' && prev !== 'towatch') state.f.minRating = lowestTowatch();
@@ -541,10 +541,10 @@ $$('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => {
 /* ---------- Modals ---------- */
 // an open modal owns one history entry, so the phone's Back button closes it instead of leaving the app
 let modalHist = false, backPending = false;
-const anyModalOpen = () => [...$$('.modal')].some(m => !m.hidden);
+const anyModalOpen = () => [...queryAll('.modal')].some(m => !m.hidden);
 
 function openModal(name) {
-  $('#modal-' + name).hidden = false;
+  query('#modal-' + name).hidden = false;
   document.body.classList.add('noscroll');
   // while history.back() is in flight, the popstate handler re-adds the entry
   if (!modalHist && !backPending) { history.pushState({ w2wModal: 1 }, ''); modalHist = true; }
@@ -559,22 +559,22 @@ window.addEventListener('popstate', () => {
 });
 function closeModals() {
   if (modalHist) { modalHist = false; backPending = true; history.back(); }
-  $$('.modal').forEach(m => m.hidden = true);
+  queryAll('.modal').forEach(m => m.hidden = true);
   document.body.classList.remove('noscroll');
   state.detailId = null;
   trailerFor = null;
   // removing the iframe stops playback
-  $('#detail-trailer').replaceChildren();
-  $('#detail-trailer').hidden = true;
+  query('#detail-trailer').replaceChildren();
+  query('#detail-trailer').hidden = true;
 }
 
 /* ---------- Filters ---------- */
 const FILTER_INPUTS = { q: '#f-q', actor: '#f-actor', director: '#f-director', genre: '#f-genre', type: '#f-type', progress: '#f-progress', opinion: '#f-opinion', viewer: '#f-viewer', minRating: '#f-rating', sort: '#f-sort' };
 
 Object.entries(FILTER_INPUTS).forEach(([key, sel]) => {
-  $(sel).addEventListener('input', e => {
+  query(sel).addEventListener('input', e => {
     state.f[key] = key === 'minRating' ? parseFloat(e.target.value) : e.target.value;
-    $('#f-rating-val').textContent = state.f.minRating;
+    query('#f-rating-val').textContent = state.f.minRating;
     renderList();
   });
 });
@@ -582,28 +582,28 @@ Object.entries(FILTER_INPUTS).forEach(([key, sel]) => {
 // the votes slider and its number field show the same minimum; prefix f = lists, d = Discover
 const VOTE_CONTROLS = { f: { slider: '#f-votes', field: '#f-votes-input' }, d: { slider: '#d-votes', field: '#d-votes-input' } };
 function showVotes(prefix, votes) {
-  $(VOTE_CONTROLS[prefix].slider).value = votesToPos(votes);
-  $(VOTE_CONTROLS[prefix].field).value = votes;
+  query(VOTE_CONTROLS[prefix].slider).value = votesToPos(votes);
+  query(VOTE_CONTROLS[prefix].field).value = votes;
 }
 // onChange gets the new minimum; the slider and the field stay in step
 function bindVotesControls(prefix, onChange) {
   const { slider, field } = VOTE_CONTROLS[prefix];
-  $(slider).addEventListener('input', e => {
+  query(slider).addEventListener('input', e => {
     const votes = posToVotes(Number(e.target.value));
-    $(field).value = votes;
+    query(field).value = votes;
     onChange(votes);
   });
-  $(field).addEventListener('input', e => {
+  query(field).addEventListener('input', e => {
     const votes = readVotesInput(e.target.value);
-    $(slider).value = votesToPos(votes);
+    query(slider).value = votesToPos(votes);
     onChange(votes);
   });
 }
 bindVotesControls('f', votes => { state.f.minVotes = votes; renderList(); });
 
 function syncFilterInputs() {
-  Object.entries(FILTER_INPUTS).forEach(([key, sel]) => { $(sel).value = state.f[key]; });
-  $('#f-rating-val').textContent = state.f.minRating;
+  Object.entries(FILTER_INPUTS).forEach(([key, sel]) => { query(sel).value = state.f[key]; });
+  query('#f-rating-val').textContent = state.f.minRating;
   showVotes('f', state.f.minVotes);
 }
 
@@ -616,7 +616,7 @@ function filtered() {
 
   const list = state.items.filter(i =>
     i.status === state.view &&
-    (!q || i.title.toLowerCase().includes(q) || (i.comment || '').toLowerCase().includes(q) || has(i.actors, q) || has(i.director, q) || has(i.genre.map(tg), q) || has(i.genre, q)) &&
+    (!q || i.title.toLowerCase().includes(q) || (i.comment || '').toLowerCase().includes(q) || has(i.actors, q) || has(i.director, q) || has(i.genre.map(translateGenre), q) || has(i.genre, q)) &&
     (!actor || has(i.actors, actor)) &&
     (!director || has(i.director, director)) &&
     (!f.genre || i.genre.includes(f.genre)) &&
@@ -649,14 +649,14 @@ function populateFilterOptions() {
     i.actors.forEach(a => actors.add(a));
     i.director.forEach(d => directors.add(d));
   });
-  const sel = $('#f-genre');
-  sel.innerHTML = `<option value="">${t('f.allGenres')}</option>` +
-    [...genres].sort((a, b) => tg(a).localeCompare(tg(b))).map(g => `<option value="${esc(g)}">${esc(tg(g))}</option>`).join('');
+  const sel = query('#f-genre');
+  sel.innerHTML = `<option value="">${translate('f.allGenres')}</option>` +
+    [...genres].sort((a, b) => translateGenre(a).localeCompare(translateGenre(b))).map(g => `<option value="${escapeHtml(g)}">${escapeHtml(translateGenre(g))}</option>`).join('');
   sel.value = state.f.genre;
   // a genre that no title has any more would hide everything, so the filter is dropped
   if (sel.value !== state.f.genre) state.f.genre = '';
-  $('#dl-actors').innerHTML = [...actors].sort().map(a => `<option value="${esc(a)}">`).join('');
-  $('#dl-directors').innerHTML = [...directors].sort().map(d => `<option value="${esc(d)}">`).join('');
+  query('#dl-actors').innerHTML = [...actors].sort().map(a => `<option value="${escapeHtml(a)}">`).join('');
+  query('#dl-directors').innerHTML = [...directors].sort().map(d => `<option value="${escapeHtml(d)}">`).join('');
 }
 
 /* ---------- Rendering ---------- */
@@ -667,21 +667,21 @@ const gridOpen = () => fadedView === state.view ? '<div class="grid">' : '<div c
 const isFolded = key => !!state.collapsed[key];
 // opens the wrapper that animates a section's height; close it with three </div>s after the cards
 const foldOpen = folded => `<div class="fold${folded ? ' folded' : ''}"><div class="fold-inner">`;
-const sectionHead = (key, label, count) => `<h3 class="sec-toggle${isFolded(key) ? ' folded' : ''}" data-action="toggle-section" data-key="${esc(key)}">${label} <span class="muted small">${count}</span>${ICON.chev}</h3>`;
+const sectionHead = (key, label, count) => `<h3 class="sec-toggle${isFolded(key) ? ' folded' : ''}" data-action="toggle-section" data-key="${escapeHtml(key)}">${label} <span class="muted small">${count}</span>${ICON.chev}</h3>`;
 
 function render() {
   // first time the list has items (also after a cloud sync): start the To watch slider at the lowest rating
   if (!towatchSeeded && state.items.length) { towatchSeeded = true; state.f.minRating = lowestTowatch(); syncFilterInputs(); }
-  $('#view-title').textContent = t('view.' + state.view);
-  $('#view-sub').textContent = t('view.' + state.view + '.sub');
-  $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
-  $('#filters').hidden = state.view === 'recommend' || state.view === 'discover' || state.view === 'disliked';
-  $('#discover-panel').hidden = state.view !== 'discover';
-  $('.sticky-head').classList.toggle('no-filters', state.view === 'recommend' || state.view === 'disliked');
+  query('#view-title').textContent = translate('view.' + state.view);
+  query('#view-sub').textContent = translate('view.' + state.view + '.sub');
+  queryAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+  query('#filters').hidden = state.view === 'recommend' || state.view === 'discover' || state.view === 'disliked';
+  query('#discover-panel').hidden = state.view !== 'discover';
+  query('.sticky-head').classList.toggle('no-filters', state.view === 'recommend' || state.view === 'disliked');
   updateFilterDot();
-  $('#f-opinion').hidden = state.view !== 'watched';
-  $('#f-viewer').hidden = state.view !== 'watched';
-  $('#f-progress').hidden = state.view !== 'towatch';
+  query('#f-opinion').hidden = state.view !== 'watched';
+  query('#f-viewer').hidden = state.view !== 'watched';
+  query('#f-progress').hidden = state.view !== 'towatch';
   renderStats();
   if (state.view === 'recommend') renderRecommend();
   else if (state.view === 'discover') renderDiscover();
@@ -697,46 +697,46 @@ function renderStats() {
   const hiddenIds = new Set(state.recHidden.map(h => h.imdbID));
   const liked = state.items.filter(i => i.opinion === 'like' && !hiddenIds.has(i.imdbID)).length;
   const disliked = new Set([...state.items.filter(i => i.opinion === 'dislike').map(i => i.imdbID), ...hiddenIds]).size;
-  $('#count-towatch').textContent = towatch;
-  $('#count-watched').textContent = watched.length;
+  query('#count-towatch').textContent = towatch;
+  query('#count-watched').textContent = watched.length;
   const pct = liked + disliked ? Math.round(liked / (liked + disliked) * 100) : 0;
   const watching = state.items.filter(i => i.status === 'towatch' && i.watching).length;
-  $('#stats').innerHTML = `
-    <fieldset class="stat"><legend>${t('stats.watching')}</legend><b>${watching}</b></fieldset>
-    <fieldset class="stat"><legend>${t('stats.total')}</legend><b>${state.items.length}</b></fieldset>
-    <fieldset class="stat"><legend>${t('stats.liked')}</legend><b>${liked} / ${disliked}</b>
+  query('#stats').innerHTML = `
+    <fieldset class="stat"><legend>${translate('stats.watching')}</legend><b>${watching}</b></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.total')}</legend><b>${state.items.length}</b></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.liked')}</legend><b>${liked} / ${disliked}</b>
       ${liked + disliked ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</fieldset>`;
 }
 
 function emptyState(title, text, withButton = true) {
-  return `<div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p>
-    ${withButton ? `<button class="btn primary" data-action="open-add">${ICON.plus} ${t('addTitle')}</button>` : ''}</div>`;
+  return `<div class="empty"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p>
+    ${withButton ? `<button class="btn primary" data-action="open-add">${ICON.plus} ${translate('addTitle')}</button>` : ''}</div>`;
 }
 
 function renderList() {
   updateFilterDot();
-  const c = $('#content');
+  const c = query('#content');
   const total = state.items.filter(i => i.status === state.view).length;
   const list = filtered();
-  $('#result-count').textContent = total ? t('shown', { n: list.length, total }) : '';
+  query('#result-count').textContent = total ? translate('shown', { n: list.length, total }) : '';
 
   if (!localStorage.getItem(LS_KEY) && !state.items.length) {
-    c.innerHTML = `<div class="empty"><h3>${t('welcome.h')}</h3>
-      <p>${t('welcome.p')}</p>
-      <button class="btn primary" data-action="open-settings">${t('welcome.btn')}</button></div>`;
+    c.innerHTML = `<div class="empty"><h3>${translate('welcome.h')}</h3>
+      <p>${translate('welcome.p')}</p>
+      <button class="btn primary" data-action="open-settings">${translate('welcome.btn')}</button></div>`;
   } else if (!total) {
     c.innerHTML = state.view === 'towatch'
-      ? emptyState(t('empty.towatch.h'), t('empty.towatch.p'))
-      : emptyState(t('empty.watched.h'), t('empty.watched.p'), false);
+      ? emptyState(translate('empty.towatch.h'), translate('empty.towatch.p'))
+      : emptyState(translate('empty.watched.h'), translate('empty.watched.p'), false);
   } else if (!list.length) {
-    c.innerHTML = `<div class="empty"><h3>${t('noResults.h')}</h3><p>${t('noResults.p')}</p>
-      <button class="btn ghost" data-action="reset-filters">${t('clearFilters')}</button></div>`;
+    c.innerHTML = `<div class="empty"><h3>${translate('noResults.h')}</h3><p>${translate('noResults.p')}</p>
+      <button class="btn ghost" data-action="reset-filters">${translate('clearFilters')}</button></div>`;
   } else if (state.view === 'towatch') {
     // movies and series in their own sections
     c.innerHTML = ['movie', 'series'].map(ty => {
       const part = list.filter(i => i.type === ty);
       const key = 'towatch:' + ty;
-      return part.length ? `<div class="subsection">${sectionHead(key, ty === 'movie' ? t('rec.movies') : t('rec.series'), part.length)}
+      return part.length ? `<div class="subsection">${sectionHead(key, ty === 'movie' ? translate('rec.movies') : translate('rec.series'), part.length)}
         ${foldOpen(isFolded(key))}${gridOpen()}${part.map(i => card(i)).join('')}</div></div></div></div>` : '';
     }).join('');
   } else {
@@ -751,7 +751,7 @@ function patchCard(id) {
   const list = filtered();
   // To watch shows movies first, then series, each in its own section; the cards on screen follow that order
   const expected = state.view === 'towatch' ? ['movie', 'series'].flatMap(ty => list.filter(i => i.type === ty)) : list;
-  const cards = [...$('#content').querySelectorAll('.card')];
+  const cards = [...query('#content').querySelectorAll('.card')];
   const index = expected.findIndex(i => i.imdbID === id);
   if (index < 0 || expected.length !== cards.length || expected.some((i, n) => i.imdbID !== cards[n].dataset.id)) return false;
   const tpl = document.createElement('template');
@@ -765,60 +765,60 @@ function patchCard(id) {
 
 function posterHtml(it) {
   return it.poster
-    ? `<img src="${esc(it.poster)}" alt="${esc(it.title)}" loading="lazy">`
-    : `<div class="noposter">${esc(it.title.charAt(0))}</div>`;
+    ? `<img src="${escapeHtml(it.poster)}" alt="${escapeHtml(it.title)}" loading="lazy">`
+    : `<div class="noposter">${escapeHtml(it.title.charAt(0))}</div>`;
 }
 
 // episode length as "60 мин", shown next to the year like for movies
-const fmtRuntime = rt => esc(rt).replace(/min$/, t('unit.min'));
+const fmtRuntime = rt => escapeHtml(rt).replace(/min$/, translate('unit.min'));
 // the year line: the length like for movies; seasons too, except in To watch where the counter row shows them
 const runtimeText = (it, discover = false) => {
   const len = it.runtime ? fmtRuntime(it.runtime) : '';
   if (it.type !== 'series') return len;
   if (!discover && it.status === 'towatch') return len;
-  return [len, it.totalSeasons && t('seasons.count', { n: it.totalSeasons })].filter(Boolean).join(' · ');
+  return [len, it.totalSeasons && translate('seasons.count', { n: it.totalSeasons })].filter(Boolean).join(' · ');
 };
 
 function card(it, { discover = false, reasons = [], hideable = false, restorable = false } = {}) {
   const own = discover ? byId(it.imdbID) : null;
   if (own) it = own;
-  const id = esc(it.imdbID);
+  const id = escapeHtml(it.imdbID);
   const shown = shownRating(it);
   const rating = shown ? `<span class="badge rating ${ratingClass(shown.value)}">${ratingLabel(it)}</span>` : '';
-  const op = it.stars ? `<span class="badge op stars-badge ${it.opinion}" title="${t('stars.title')}">${it.stars}★</span>`
+  const op = it.stars ? `<span class="badge op stars-badge ${it.opinion}" title="${translate('stars.title')}">${it.stars}★</span>`
     : it.opinion ? `<span class="badge op ${it.opinion}">${ICON[it.opinion]}</span>` : '';
-  const people = it.director.length ? `${t('dir.short')} ${it.director.join(', ')}` : it.actors.slice(0, 2).join(', ');
+  const people = it.director.length ? `${translate('dir.short')} ${it.director.join(', ')}` : it.actors.slice(0, 2).join(', ');
   const runtime = runtimeText(it, discover);
   const progress = own ? `<span class="badge progress ${statusInfo(own)[0]}">${statusInfo(own)[1]}</span>`
     : discover || it.status !== 'towatch' ? ''
-    : it.watching ? `<span class="badge progress">${t('badge.watching')}</span>`
-    : it.newSeason ? `<span class="badge progress new">${t('badge.new')}</span>` : '';
+    : it.watching ? `<span class="badge progress">${translate('badge.watching')}</span>`
+    : it.newSeason ? `<span class="badge progress new">${translate('badge.new')}</span>` : '';
 
-  const actions = restorable ? `<button class="btn ghost sm" data-action="rec-restore" data-id="${id}">${ICON.undo} ${t('rec.restore')}</button>`
+  const actions = restorable ? `<button class="btn ghost sm" data-action="rec-restore" data-id="${id}">${ICON.undo} ${translate('rec.restore')}</button>`
     : own ? statusTag(own)
     : discover
-    ? `<button class="btn sm primary" data-action="add" data-id="${id}">${ICON.plus} ${t('btn.toWatch')}</button>
-       <button class="btn sm ghost" data-action="add-watched" data-id="${id}">${t('btn.watchedIt')}</button>`
+    ? `<button class="btn sm primary" data-action="add" data-id="${id}">${ICON.plus} ${translate('btn.toWatch')}</button>
+       <button class="btn sm ghost" data-action="add-watched" data-id="${id}">${translate('btn.watchedIt')}</button>`
     : `${it.status === 'towatch'
-         ? `<button class="icon-btn play ${it.watching ? 'on' : ''}" data-action="start" data-id="${id}" title="${it.watching ? t('btn.pauseTitle') : t('btn.startTitle')}">${it.watching ? ICON.pause : ICON.play}</button>
-            <button class="icon-btn" data-action="watched" data-id="${id}" title="${t('btn.finishTitle')}">${ICON.check}</button>`
-         : `<button class="icon-btn" data-action="unwatch" data-id="${id}" title="${t('btn.moveBack')}">${ICON.undo}</button>`}
-       <button class="icon-btn danger" data-action="remove" data-id="${id}" title="${t('btn.delete')}">${ICON.trash}</button>`;
+         ? `<button class="icon-btn play ${it.watching ? 'on' : ''}" data-action="start" data-id="${id}" title="${it.watching ? translate('btn.pauseTitle') : translate('btn.startTitle')}">${it.watching ? ICON.pause : ICON.play}</button>
+            <button class="icon-btn" data-action="watched" data-id="${id}" title="${translate('btn.finishTitle')}">${ICON.check}</button>`
+         : `<button class="icon-btn" data-action="unwatch" data-id="${id}" title="${translate('btn.moveBack')}">${ICON.undo}</button>`}
+       <button class="icon-btn danger" data-action="remove" data-id="${id}" title="${translate('btn.delete')}">${ICON.trash}</button>`;
 
-  const viewers = discover ? '' : `<div class="viewers"><span>${t('viewers.label')}</span>${VIEWERS_LIST.map(v =>
-    `<button class="viewer v${v.color} ${viewersOf(it).includes(v.id) ? 'on' : ''}" data-action="toggle-viewer" data-id="${id}" data-value="${esc(v.id)}" title="${esc(viewerName(v.id))}">${esc(viewerName(v.id).charAt(0))}</button>`).join('')}</div>`;
+  const viewers = discover ? '' : `<div class="viewers"><span>${translate('viewers.label')}</span>${VIEWERS_LIST.map(v =>
+    `<button class="viewer v${v.color} ${viewersOf(it).includes(v.id) ? 'on' : ''}" data-action="toggle-viewer" data-id="${id}" data-value="${escapeHtml(v.id)}" title="${escapeHtml(viewerName(v.id))}">${escapeHtml(viewerName(v.id).charAt(0))}</button>`).join('')}</div>`;
   return `<article class="card${own ? ' owned' : ''}" data-action="open" data-id="${id}">
     <div class="poster">${posterHtml(it)}${rating}${op}${progress}<span class="badge type">${typeLabel(it.type)}</span></div>
     <div class="card-body">
-      <h3>${esc(it.title)}</h3>
-      <div class="meta">${esc(it.year)}${runtime ? ' · ' + runtime : ''}</div>
-      <div class="chips">${it.genre.slice(0, 3).map(g => `<span class="chip">${esc(tg(g))}</span>`).join('')}</div>
-      <div class="people" title="${esc(people)}">${esc(people)}</div>
-      ${reasons.length ? `<div class="reasons">${reasons.map(r => `<span>${esc(r)}</span>`).join('')}</div>` : ''}
+      <h3>${escapeHtml(it.title)}</h3>
+      <div class="meta">${escapeHtml(it.year)}${runtime ? ' · ' + runtime : ''}</div>
+      <div class="chips">${it.genre.slice(0, 3).map(g => `<span class="chip">${escapeHtml(translateGenre(g))}</span>`).join('')}</div>
+      <div class="people" title="${escapeHtml(people)}">${escapeHtml(people)}</div>
+      ${reasons.length ? `<div class="reasons">${reasons.map(r => `<span>${escapeHtml(r)}</span>`).join('')}</div>` : ''}
       ${viewers}
       ${discover ? '' : seasonHtml(it) + starsHtml(it)}
-      ${!discover && it.comment ? `<div class="comment-preview" title="${esc(it.comment)}">„${esc(it.comment)}“</div>` : ''}
-      <div class="actions">${actions}${hideable ? `<button class="icon-btn" data-action="rec-hide" data-id="${id}" title="${t('rec.hide')}">${ICON.hide}</button>` : ''}</div>
+      ${!discover && it.comment ? `<div class="comment-preview" title="${escapeHtml(it.comment)}">„${escapeHtml(it.comment)}“</div>` : ''}
+      <div class="actions">${actions}${hideable ? `<button class="icon-btn" data-action="rec-hide" data-id="${id}" title="${translate('rec.hide')}">${ICON.hide}</button>` : ''}</div>
     </div>
   </article>`;
 }
@@ -828,43 +828,43 @@ function openDetail(id) {
   const it = inList || state.discover[id];
   if (!it) return;
   const chipList = (arr, key, fn = x => x) => arr.length
-    ? `<div class="chips">${arr.map(v => `<button class="chip" data-action="filter" data-key="${key}" data-value="${esc(v)}">${esc(fn(v))}</button>`).join('')}</div>`
+    ? `<div class="chips">${arr.map(v => `<button class="chip" data-action="filter" data-key="${key}" data-value="${escapeHtml(v)}">${escapeHtml(fn(v))}</button>`).join('')}</div>`
     : '<span class="muted">—</span>';
-  const eid = esc(id);
+  const eid = escapeHtml(id);
 
   const actions = inList
     ? `${it.status === 'towatch'
-         ? `<button class="btn ghost play ${it.watching ? 'on' : ''}" data-action="start" data-id="${eid}">${it.watching ? ICON.pause + ' ' + t('detail.pause') : ICON.play + ' ' + t('detail.start')}</button>
-            <button class="btn ghost" data-action="watched" data-id="${eid}">${ICON.check} ${t('detail.finish')}</button>`
-         : `<button class="btn ghost" data-action="unwatch" data-id="${eid}">${ICON.undo} ${t('btn.moveBack')}</button>`}
-       <button class="btn danger-ghost" data-action="remove" data-id="${eid}" title="${t('btn.delete')}">${ICON.trash}</button>`
-    : `<button class="btn primary" data-action="add" data-id="${eid}">${ICON.plus} ${t('btn.toWatch')}</button>
-       <button class="btn ghost" data-action="add-watched" data-id="${eid}">${t('btn.watchedIt')}</button>`;
+         ? `<button class="btn ghost play ${it.watching ? 'on' : ''}" data-action="start" data-id="${eid}">${it.watching ? ICON.pause + ' ' + translate('detail.pause') : ICON.play + ' ' + translate('detail.start')}</button>
+            <button class="btn ghost" data-action="watched" data-id="${eid}">${ICON.check} ${translate('detail.finish')}</button>`
+         : `<button class="btn ghost" data-action="unwatch" data-id="${eid}">${ICON.undo} ${translate('btn.moveBack')}</button>`}
+       <button class="btn danger-ghost" data-action="remove" data-id="${eid}" title="${translate('btn.delete')}">${ICON.trash}</button>`
+    : `<button class="btn primary" data-action="add" data-id="${eid}">${ICON.plus} ${translate('btn.toWatch')}</button>
+       <button class="btn ghost" data-action="add-watched" data-id="${eid}">${translate('btn.watchedIt')}</button>`;
   // "Не ми харесва" is offered on every title; once hidden, the same place brings it back
-  const hideBtn = !isId(id) ? '' : hiddenRec(id)
-    ? `<button class="btn ghost" data-action="rec-restore" data-id="${eid}">${ICON.undo} ${t('rec.restore')}</button>`
-    : `<button class="btn ghost" data-action="rec-hide" data-id="${eid}">${ICON.hide} ${t('rec.hide')}</button>`;
+  const hideBtn = !isImdbId(id) ? '' : hiddenRec(id)
+    ? `<button class="btn ghost" data-action="rec-restore" data-id="${eid}">${ICON.undo} ${translate('rec.restore')}</button>`
+    : `<button class="btn ghost" data-action="rec-hide" data-id="${eid}">${ICON.hide} ${translate('rec.hide')}</button>`;
 
-  $('#detail-body').innerHTML = `
+  query('#detail-body').innerHTML = `
     <div class="detail">
       <div class="detail-poster">${posterHtml(it)}</div>
       <div class="detail-info">
-        <div class="detail-type">${typeLabel(it.type)} · ${esc(it.year)}${runtimeText(it, !inList) ? ' · ' + runtimeText(it, !inList) : ''}${it.country ? ' · ' + esc(it.country) : ''}</div>
-        <h2>${esc(it.title)}</h2>
+        <div class="detail-type">${typeLabel(it.type)} · ${escapeHtml(it.year)}${runtimeText(it, !inList) ? ' · ' + runtimeText(it, !inList) : ''}${it.country ? ' · ' + escapeHtml(it.country) : ''}</div>
+        <h2>${escapeHtml(it.title)}</h2>
         ${bigRatingHtml(it)}
-        ${chipList(it.genre, 'genre', tg)}
-        <p class="plot">${esc(it.plot || t('detail.noPlot'))}</p>
+        ${chipList(it.genre, 'genre', translateGenre)}
+        <p class="plot">${escapeHtml(it.plot || translate('detail.noPlot'))}</p>
         <dl>
-          <dt>${it.type === 'series' ? t('detail.creators') : t('detail.director')}</dt><dd>${chipList(it.director, 'director')}</dd>
-          <dt>${t('detail.actors')}</dt><dd>${chipList(it.actors, 'actor')}</dd>
-          ${inList ? `<dt>${t('detail.watchedBy')}</dt><dd><div class="chips">${viewerIds().map(v =>
-            `<button class="chip toggle ${viewersOf(it).includes(v) ? 'on' : ''}" data-action="toggle-viewer" data-id="${eid}" data-value="${esc(v)}">${esc(viewerName(v))}</button>`).join('')}</div></dd>` : ''}
+          <dt>${it.type === 'series' ? translate('detail.creators') : translate('detail.director')}</dt><dd>${chipList(it.director, 'director')}</dd>
+          <dt>${translate('detail.actors')}</dt><dd>${chipList(it.actors, 'actor')}</dd>
+          ${inList ? `<dt>${translate('detail.watchedBy')}</dt><dd><div class="chips">${viewerIds().map(v =>
+            `<button class="chip toggle ${viewersOf(it).includes(v) ? 'on' : ''}" data-action="toggle-viewer" data-id="${eid}" data-value="${escapeHtml(v)}">${escapeHtml(viewerName(v))}</button>`).join('')}</div></dd>` : ''}
         </dl>
-        ${inList ? `<div class="my-rating"><span class="muted">${t('detail.myRating')}</span>${starsHtml(it, 'lg')}</div>${seasonHtml(it)}
-          <label class="comment-box"><span class="muted">${t('detail.comment')}</span>
-            <textarea id="comment-input" data-id="${eid}" maxlength="1000" rows="3" placeholder="${t('detail.commentPh')}">${esc(it.comment || '')}</textarea></label>` : ''}
+        ${inList ? `<div class="my-rating"><span class="muted">${translate('detail.myRating')}</span>${starsHtml(it, 'lg')}</div>${seasonHtml(it)}
+          <label class="comment-box"><span class="muted">${translate('detail.comment')}</span>
+            <textarea id="comment-input" data-id="${eid}" maxlength="1000" rows="3" placeholder="${translate('detail.commentPh')}">${escapeHtml(it.comment || '')}</textarea></label>` : ''}
         <div class="detail-actions">${actions}${hideBtn}</div>
-        ${isId(id) ? `<a href="https://www.imdb.com/title/${eid}/" target="_blank" rel="noopener noreferrer">${t('detail.imdb')}</a>` : ''}
+        ${isImdbId(id) ? `<a href="https://www.imdb.com/title/${eid}/" target="_blank" rel="noopener noreferrer">${translate('detail.imdb')}</a>` : ''}
       </div>
     </div>`;
   state.detailId = id;
@@ -878,34 +878,34 @@ let trailerFor = null;
 const trailerCache = new Map();
 
 async function trailerKey(imdbID) {
-  const ck = imdbID + LANG;
-  if (trailerCache.has(ck)) return trailerCache.get(ck);
+  const cacheKey = imdbID + LANG;
+  if (trailerCache.has(cacheKey)) return trailerCache.get(cacheKey);
   const ref = await tmdbRef(imdbID);
   let key = null;
   if (ref) {
-    const d = await tmdb(`/${ref.t}/${ref.id}/videos`, { include_video_language: `${LANG},en,null` });
+    const d = await fetchTmdb(`/${ref.t}/${ref.id}/videos`, { include_video_language: `${LANG},en,null` });
     const score = v => (v.type === 'Trailer' ? 4 : 0) + (v.iso_639_1 === LANG ? 2 : 0) + (v.official ? 1 : 0);
     key = (d.results || [])
       .filter(v => v.site === 'YouTube' && /^[\w-]{11}$/.test(v.key) && (v.type === 'Trailer' || v.type === 'Teaser'))
       .sort((a, b) => score(b) - score(a))[0]?.key || null;
   }
-  trailerCache.set(ck, key);
+  trailerCache.set(cacheKey, key);
   return key;
 }
 
 async function loadTrailer(id, it) {
   trailerFor = id;
-  const box = $('#detail-trailer');
+  const box = query('#detail-trailer');
   box.replaceChildren();
   box.hidden = true;
-  const key = isId(id) && localStorage.getItem(LS_TMDB) ? await trailerKey(id).catch(() => null) : null;
+  const key = isImdbId(id) && localStorage.getItem(LS_TMDB) ? await trailerKey(id).catch(() => null) : null;
   if (trailerFor !== id) return;
   const search = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${it.title} ${yearNum(it.year) || ''} trailer`);
   box.innerHTML = key
-    ? `<h3>${t('detail.trailer')}</h3>
-       <div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/${key}?rel=0" title="${t('detail.trailer')}: ${esc(it.title)}"
+    ? `<h3>${translate('detail.trailer')}</h3>
+       <div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/${key}?rel=0" title="${translate('detail.trailer')}: ${escapeHtml(it.title)}"
          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
-    : `<a href="${esc(search)}" target="_blank" rel="noopener noreferrer">${t('detail.trailerSearch')}</a>`;
+    : `<a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">${translate('detail.trailerSearch')}</a>`;
   box.hidden = false;
 }
 
@@ -943,14 +943,14 @@ function buildProfile(viewer = state.recViewer) {
 // How well a title fits the taste profile: a score, plus up to three short reasons ("because …")
 function scoreTitle(item, profile) {
   const matches = [];
-  item.genre.forEach(name => { const weight = profile.genre.get(name); if (weight) matches.push({ weight, label: tg(name) }); });
-  item.director.forEach(name => { const weight = profile.director.get(name); if (weight) matches.push({ weight, label: t('reason.dir', { name }) }); });
+  item.genre.forEach(name => { const weight = profile.genre.get(name); if (weight) matches.push({ weight, label: translateGenre(name) }); });
+  item.director.forEach(name => { const weight = profile.director.get(name); if (weight) matches.push({ weight, label: translate('reason.dir', { name }) }); });
   item.actors.forEach(name => { const weight = profile.actors.get(name); if (weight) matches.push({ weight, label: name }); });
   let score = matches.reduce((sum, m) => sum + m.weight, 0);
   // an IMDb rating above or below 7 moves the score
   if (item.rating != null) score += (item.rating - 7) * 1.5;
   const reasons = matches.filter(m => m.weight > 0).sort((a, b) => b.weight - a.weight).slice(0, 3).map(m => m.label);
-  if (item.rating >= 8.5) reasons.push(t('reason.top'));
+  if (item.rating >= 8.5) reasons.push(translate('reason.top'));
   return { it: item, s: score, reasons };
 }
 
@@ -967,7 +967,7 @@ const recSig = liked => state.recViewer + '|' + liked.map(i => i.imdbID + (i.sta
 
 async function tmdbRef(imdbID) {
   if (!(imdbID in tmdbFromImdb)) {
-    const d = await tmdb(`/find/${imdbID}`, { external_source: 'imdb_id' });
+    const d = await fetchTmdb(`/find/${imdbID}`, { external_source: 'imdb_id' });
     const m = d.movie_results?.[0], s = d.tv_results?.[0];
     tmdbFromImdb[imdbID] = m ? { id: m.id, t: 'movie' } : s ? { id: s.id, t: 'tv' } : null;
   }
@@ -976,7 +976,7 @@ async function tmdbRef(imdbID) {
 
 async function tmdbRecs(ref) {
   const k = ref.t + ref.id;
-  if (!recCache.has(k)) recCache.set(k, (await tmdb(`/${ref.t}/${ref.id}/recommendations`)).results || []);
+  if (!recCache.has(k)) recCache.set(k, (await fetchTmdb(`/${ref.t}/${ref.id}/recommendations`)).results || []);
   return recCache.get(k);
 }
 
@@ -1031,7 +1031,7 @@ async function loadRecs(force = false) {
 
 function renderRecommend() {
   const p = buildProfile();
-  const c = $('#content');
+  const c = query('#content');
   const liked = likedFor(state.recViewer);
   const r = state.recs;
   const hasTmdb = !!localStorage.getItem(LS_TMDB);
@@ -1041,9 +1041,9 @@ function renderRecommend() {
   const viewerOk = it => !state.recViewer || !viewersOf(it).length || viewersOf(it).includes(state.recViewer);
   const watchlist = state.items.filter(i => i.status === 'towatch' && viewerOk(i) && !hiddenRec(i.imdbID)).map(i => scoreTitle(i, p)).sort((a, b) => b.s - a.s);
   const candidates = freshSeeds().map(id => scoreTitle(state.discover[id], p)).sort((a, b) => b.s - a.s);
-  const missing = SEED.some(id => !state.discover[id] && !byId(id));
+  const missing = SEED_IDS.some(id => !state.discover[id] && !byId(id));
 
-  const byType = (entries, limit, toCard, emptyText, sec) => [['movie', t('rec.movies')], ['series', t('rec.series')]]
+  const byType = (entries, limit, toCard, emptyText, sec) => [['movie', translate('rec.movies')], ['series', translate('rec.series')]]
     .filter(([ty]) => !state.recType || state.recType === ty)
     .map(([ty, label]) => {
       const list = entries.filter(e => e.it.type === ty).slice(0, limit);
@@ -1059,110 +1059,110 @@ function renderRecommend() {
   const topActors = withAdded(topEntries(p.actors, 6), 'actor');
   const chips = (arr, key, fn = x => x) => arr.length
     ? `<div class="chips">${arr.map(v => state.tasteEdit
-      ? `<button class="chip" data-action="taste-off" data-key="${key}" data-value="${esc(v)}">${esc(fn(v))} ×</button>`
-      : `<button class="chip" data-action="filter" data-key="${key}" data-value="${esc(v)}">${esc(fn(v))}</button>`).join('')}</div>`
-    : `<span class="muted small">${t('rec.noData')}</span>`;
+      ? `<button class="chip" data-action="taste-off" data-key="${key}" data-value="${escapeHtml(v)}">${escapeHtml(fn(v))} ×</button>`
+      : `<button class="chip" data-action="filter" data-key="${key}" data-value="${escapeHtml(v)}">${escapeHtml(fn(v))}</button>`).join('')}</div>`
+    : `<span class="muted small">${translate('rec.noData')}</span>`;
 
-  let html = `<div class="rec-for"><span class="muted">${t('rec.for')}</span>${['', ...viewerIds()].map(v =>
-    `<button class="chip toggle ${state.recViewer === v ? 'on' : ''}" data-action="rec-viewer" data-value="${esc(v)}">${v ? esc(viewerName(v)) : t('rec.everyone')}</button>`).join('')}
-    <span class="muted rec-sep">${t('rec.show')}</span>${[['', t('type.both')], ['movie', t('rec.movies')], ['series', t('rec.series')]].map(([v, label]) =>
+  let html = `<div class="rec-for"><span class="muted">${translate('rec.for')}</span>${['', ...viewerIds()].map(v =>
+    `<button class="chip toggle ${state.recViewer === v ? 'on' : ''}" data-action="rec-viewer" data-value="${escapeHtml(v)}">${v ? escapeHtml(viewerName(v)) : translate('rec.everyone')}</button>`).join('')}
+    <span class="muted rec-sep">${translate('rec.show')}</span>${[['', translate('type.both')], ['movie', translate('rec.movies')], ['series', translate('rec.series')]].map(([v, label]) =>
     `<button class="chip toggle ${state.recType === v ? 'on' : ''}" data-action="rec-type" data-value="${v}">${label}</button>`).join('')}
-    <button class="btn primary sm rec-find" data-action="discover-taste">${t('rec.findTaste')}</button></div>`;
+    <button class="btn primary sm rec-find" data-action="discover-taste">${translate('rec.findTaste')}</button></div>`;
   const hasTaste = p.rated || state.tasteAdd.length > 0;
   const tasteAddRow = state.tasteEdit ? `<div class="taste-add">
-        <select id="taste-kind"><option value="genre">${t('taste.kind.genre')}</option><option value="director">${t('taste.kind.director')}</option><option value="actor">${t('taste.kind.actor')}</option></select>
-        <input id="taste-value" list="dl-taste" placeholder="${t('taste.addPh')}" autocomplete="off">
-        <button class="btn primary sm" data-action="taste-add">${ICON.plus} ${t('taste.add')}</button>
-        <datalist id="dl-taste">${[...new Set([...GENRES.map(g => tg(g.key)), ...state.items.flatMap(i => [...i.director, ...i.actors])])]
-          .sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>` : '';
-  html += `<div class="section-title"><h2>${t('rec.taste')}</h2>
-    ${state.tasteEdit ? `<span class="muted small">${t('taste.hint')}</span>` : ''}
-    ${state.tasteOff.length ? `<button class="btn ghost sm" data-action="taste-restore">${t('taste.restore', { n: state.tasteOff.length })}</button>` : ''}
-    ${hasTaste ? `<button class="btn ${state.tasteEdit ? 'primary' : 'ghost'} sm taste-edit-btn" data-action="taste-edit">${state.tasteEdit ? t('taste.done') : t('taste.edit')}</button>` : ''}</div>`;
+        <select id="taste-kind"><option value="genre">${translate('taste.kind.genre')}</option><option value="director">${translate('taste.kind.director')}</option><option value="actor">${translate('taste.kind.actor')}</option></select>
+        <input id="taste-value" list="dl-taste" placeholder="${translate('taste.addPh')}" autocomplete="off">
+        <button class="btn primary sm" data-action="taste-add">${ICON.plus} ${translate('taste.add')}</button>
+        <datalist id="dl-taste">${[...new Set([...GENRES.map(g => translateGenre(g.key)), ...state.items.flatMap(i => [...i.director, ...i.actors])])]
+          .sort((a, b) => a.localeCompare(b)).map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist></div>` : '';
+  html += `<div class="section-title"><h2>${translate('rec.taste')}</h2>
+    ${state.tasteEdit ? `<span class="muted small">${translate('taste.hint')}</span>` : ''}
+    ${state.tasteOff.length ? `<button class="btn ghost sm" data-action="taste-restore">${translate('taste.restore', { n: state.tasteOff.length })}</button>` : ''}
+    ${hasTaste ? `<button class="btn ${state.tasteEdit ? 'primary' : 'ghost'} sm taste-edit-btn" data-action="taste-edit">${state.tasteEdit ? translate('taste.done') : translate('taste.edit')}</button>` : ''}</div>`;
   html += hasTaste
     ? `<div class="panel taste">
-        <div><h4>${t('rec.genres')}</h4>${chips(topGenres, 'genre', tg)}</div>
-        <div><h4>${t('rec.directors')}</h4>${chips(topDirectors, 'director')}</div>
-        <div><h4>${t('rec.actors')}</h4>${chips(topActors, 'actor')}</div>
+        <div><h4>${translate('rec.genres')}</h4>${chips(topGenres, 'genre', translateGenre)}</div>
+        <div><h4>${translate('rec.directors')}</h4>${chips(topDirectors, 'director')}</div>
+        <div><h4>${translate('rec.actors')}</h4>${chips(topActors, 'actor')}</div>
         ${tasteAddRow}
       </div>`
-    : `<div class="panel muted">${t('rec.rateHint')}</div>`;
+    : `<div class="panel muted">${translate('rec.rateHint')}</div>`;
 
-  html += `<div class="section-title"><h2>${t('rec.because')}</h2>
-    ${hasTmdb && liked.length ? `<button class="btn ghost sm" data-action="load-recs" ${r.loading ? 'disabled' : ''}>${r.loading ? t('loading') : t('refresh')}</button>` : ''}</div>`;
+  html += `<div class="section-title"><h2>${translate('rec.because')}</h2>
+    ${hasTmdb && liked.length ? `<button class="btn ghost sm" data-action="load-recs" ${r.loading ? 'disabled' : ''}>${r.loading ? translate('loading') : translate('refresh')}</button>` : ''}</div>`;
   if (!hasTmdb) {
-    html += `<div class="panel muted">${t('rec.needTmdb')}</div>`;
+    html += `<div class="panel muted">${translate('rec.needTmdb')}</div>`;
   } else if (!liked.length) {
-    html += `<div class="panel muted">${state.recViewer ? esc(t('rec.noLikedFor', { name: viewerName(state.recViewer) })) : t('rec.noLiked')} ${t('rec.onlyLiked')}</div>`;
+    html += `<div class="panel muted">${state.recViewer ? escapeHtml(translate('rec.noLikedFor', { name: viewerName(state.recViewer) })) : translate('rec.noLiked')} ${translate('rec.onlyLiked')}</div>`;
   } else {
     const recs = r.items.filter(x => !byId(x.it.imdbID) && !hiddenRec(x.it.imdbID));
-    if (recs.length || !r.loading) html += byType(recs, 12, x => card(x.it, { discover: true, hideable: true, reasons: x.because.slice(0, 2).map(title => t('reason.like', { title })) }),
-      r.loading ? t('loading') : t('rec.noneType'), 'rec:because');
+    if (recs.length || !r.loading) html += byType(recs, 12, x => card(x.it, { discover: true, hideable: true, reasons: x.because.slice(0, 2).map(title => translate('reason.like', { title })) }),
+      r.loading ? translate('loading') : translate('rec.noneType'), 'rec:because');
     if (r.loading) html += '<div class="loader"></div>';
-    else if (r.error) html += `<p class="hint error">${esc(r.error)}</p>`;
+    else if (r.error) html += `<p class="hint error">${escapeHtml(r.error)}</p>`;
   }
 
-  html += `<div class="section-title"><h2>${t('rec.next')}</h2><span class="muted small">${t('rec.fromList')}</span></div>`;
+  html += `<div class="section-title"><h2>${translate('rec.next')}</h2><span class="muted small">${translate('rec.fromList')}</span></div>`;
   html += watchlist.length
-    ? byType(watchlist, 10, x => card(x.it, { reasons: x.reasons, hideable: true }), t('rec.noneInList'), 'rec:next')
-    : emptyState(t('rec.emptyList.h'), t('rec.emptyList.p'));
+    ? byType(watchlist, 10, x => card(x.it, { reasons: x.reasons, hideable: true }), translate('rec.noneInList'), 'rec:next')
+    : emptyState(translate('rec.emptyList.h'), translate('rec.emptyList.p'));
 
-  html += `<div class="section-title"><h2>${t('rec.new')}</h2>
-    ${candidates.length ? `<button class="btn primary sm" data-action="add-candidates">${ICON.plus} ${t('rec.addAll')}</button>` : ''}
-    ${missing ? `<button class="btn ghost sm" data-action="load-discover" ${state.loadingDiscover ? 'disabled' : ''}>${state.loadingDiscover ? t('loading') : t('rec.loadSeed')}</button>` : ''}</div>`;
+  html += `<div class="section-title"><h2>${translate('rec.new')}</h2>
+    ${candidates.length ? `<button class="btn primary sm" data-action="add-candidates">${ICON.plus} ${translate('rec.addAll')}</button>` : ''}
+    ${missing ? `<button class="btn ghost sm" data-action="load-discover" ${state.loadingDiscover ? 'disabled' : ''}>${state.loadingDiscover ? translate('loading') : translate('rec.loadSeed')}</button>` : ''}</div>`;
   html += state.loadingDiscover && !candidates.length ? '<div class="loader"></div>'
-    : candidates.length ? byType(candidates, 8, x => card(x.it, { discover: true, hideable: true, reasons: x.reasons }), t('rec.noneKind'), 'rec:new')
-    : `<div class="panel muted">${t('rec.seedHint')}</div>`;
+    : candidates.length ? byType(candidates, 8, x => card(x.it, { discover: true, hideable: true, reasons: x.reasons }), translate('rec.noneKind'), 'rec:new')
+    : `<div class="panel muted">${translate('rec.seedHint')}</div>`;
 
   c.innerHTML = html;
 }
 
 // titles marked "Не ми харесва"; each card brings its title back to Recommendations
 function renderDisliked() {
-  $('#content').innerHTML = state.recHidden.length
+  query('#content').innerHTML = state.recHidden.length
     ? `${gridOpen()}${state.recHidden.map(it => card(it, { restorable: true })).join('')}</div>`
-    : emptyState(t('dislike.empty.h'), t('dislike.empty.p'), false);
+    : emptyState(translate('dislike.empty.h'), translate('dislike.empty.p'), false);
 }
 
 async function loadDiscover() {
-  const ids = SEED.filter(id => !state.discover[id] && !byId(id));
+  const ids = SEED_IDS.filter(id => !state.discover[id] && !byId(id));
   if (!ids.length || state.loadingDiscover) return;
   if (!localStorage.getItem(LS_KEY)) { openSettings(); return; }
   state.loadingDiscover = true;
   render();
   let failed = 0;
   for (let i = 0; i < ids.length; i += 6) {
-    const batch = await Promise.allSettled(ids.slice(i, i + 6).map(id => omdb({ i: id, plot: 'full' })));
+    const batch = await Promise.allSettled(ids.slice(i, i + 6).map(id => fetchOmdb({ i: id, plot: 'full' })));
     batch.forEach(r => r.status === 'fulfilled' ? (state.discover[r.value.imdbID] = mapDetails(r.value)) : failed++);
   }
   localStorage.setItem(LS_DISCOVER, JSON.stringify(state.discover));
   state.loadingDiscover = false;
   render();
   fillFromTmdb(Object.values(state.discover)).catch(() => {});
-  if (failed) toast(t('toast.notLoaded', { n: failed }), 'warn');
+  if (failed) toast(translate('toast.notLoaded', { n: failed }), 'warn');
 }
 
 /* ---------- Discover by criteria (TMDB lists + IMDb data via OMDb) ---------- */
-async function tmdb(path, params = {}) {
+async function fetchTmdb(path, params = {}) {
   const key = localStorage.getItem(LS_TMDB);
   if (!key) {
     openSettings();
-    throw fail(t('err.noTmdb'), true);
+    throw apiError(translate('err.noTmdb'), true);
   }
   const bearer = key.startsWith('eyJ');
   const qs = new URLSearchParams(bearer ? params : { ...params, api_key: key });
   const res = await fetch(`https://api.themoviedb.org/3${path}?${qs}`,
     bearer ? { headers: { Authorization: 'Bearer ' + key } } : undefined);
   const d = await res.json().catch(() => ({}));
-  if (!res.ok) throw fail(res.status === 401 ? t('err.badTmdb') : (d.status_message || t('err.tmdb', { code: res.status })), res.status === 401);
+  if (!res.ok) throw apiError(res.status === 401 ? translate('err.badTmdb') : (d.status_message || translate('err.tmdb', { code: res.status })), res.status === 401);
   return d;
 }
 
 async function personId(name) {
   const key = name.trim().toLowerCase();
   if (personCache.has(key)) return personCache.get(key);
-  const d = await tmdb('/search/person', { query: name.trim(), include_adult: 'false' });
-  if (!d.results?.length) throw new Error(t('err.person', { name }));
+  const d = await fetchTmdb('/search/person', { query: name.trim(), include_adult: 'false' });
+  if (!d.results?.length) throw new Error(translate('err.person', { name }));
   personCache.set(key, d.results[0].id);
   return d.results[0].id;
 }
@@ -1176,7 +1176,7 @@ function discoverParams(mediaType, c, gids, actorId, directorId, page, kwIds = [
     page,
     include_adult: 'false',
     sort_by: { popularity: 'popularity.desc', rating: 'vote_average.desc', newest: date + '.desc' }[c.sort] || 'popularity.desc',
-    // rough TMDB equivalent of MIN_VOTES on IMDb; saves OMDb calls on titles that would be dropped
+    // TMDB's vote count floor is not MIN_VOTES (that one is IMDb's); it is a cheap pre-filter that saves OMDb calls on titles that would be dropped
     'vote_count.gte': c.sort === 'rating' ? 500 : 300,
     [date + '.lte']: validYear(c.yearTo) ? `${c.yearTo}-12-31` : today()
   };
@@ -1200,13 +1200,13 @@ async function studioIds(name) {
   if (studioCache.has(key)) return studioCache.get(key);
   const alias = Object.entries(PLATFORMS).find(([k]) => k.toLowerCase() === key)?.[1];
   const q = alias?.q || name.trim();
-  const d = await tmdb('/search/company', { query: q });
+  const d = await fetchTmdb('/search/company', { query: q });
   const re = new RegExp('(^|[^a-z0-9])' + q.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const res = {
     companies: (d.results || []).filter(x => re.test(x.name.toLowerCase())).slice(0, 15).map(x => x.id),
     networks: alias?.networks || []
   };
-  if (!res.companies.length && !res.networks.length) throw new Error(t('err.studio', { name }));
+  if (!res.companies.length && !res.networks.length) throw new Error(translate('err.studio', { name }));
   studioCache.set(key, res);
   return res;
 }
@@ -1214,7 +1214,7 @@ async function studioIds(name) {
 async function keywordIds(q) {
   const key = q.toLowerCase();
   if (keywordCache.has(key)) return keywordCache.get(key);
-  const d = await tmdb('/search/keyword', { query: q });
+  const d = await fetchTmdb('/search/keyword', { query: q });
   const ids = (d.results || [])
     .filter(k => { const n = k.name.toLowerCase(); return n === key || n.startsWith(key + ' '); })
     .slice(0, 8).map(k => k.id);
@@ -1236,9 +1236,9 @@ function rowMatches(r, c, gids, mediaType) {
 async function tvCreditsList(c, gids, actorId, directorId) {
   if (state.disc.tvList) return state.disc.tvList;
   const sets = [];
-  if (actorId) sets.push((await tmdb(`/person/${actorId}/tv_credits`)).cast
+  if (actorId) sets.push((await fetchTmdb(`/person/${actorId}/tv_credits`)).cast
     .filter(x => !/self|himself|herself|host|narrator/i.test(x.character || '')));
-  if (directorId) sets.push((await tmdb(`/person/${directorId}/tv_credits`)).crew
+  if (directorId) sets.push((await fetchTmdb(`/person/${directorId}/tv_credits`)).crew
     .filter(x => ['Directing', 'Writing', 'Creator'].includes(x.department) || x.job === 'Creator'));
   const [first, ...rest] = sets;
   const kw = c.keyword.trim().toLowerCase();
@@ -1282,14 +1282,14 @@ async function candidatesPage(c, page) {
     }
     // tagged with the keyword (e.g. all Star Wars films, incl. animated)
     if (!kw || kwIds.length || narrow) {
-      const d = await tmdb(`/discover/${mediaType}`, discoverParams(mediaType, c, gids, actorId, directorId, page, kwIds, studio));
+      const d = await fetchTmdb(`/discover/${mediaType}`, discoverParams(mediaType, c, gids, actorId, directorId, page, kwIds, studio));
       const rows = kw && !kwIds.length ? d.results.filter(r => titleOf(r).includes(kw.toLowerCase())) : d.results;
       out.push(...rows.map(r => ({ id: r.id, t: mediaType })));
       more ||= page < Math.min(d.total_pages, 500);
     }
     // plus titles containing the keyword
     if (kw && !narrow) {
-      const s = await tmdb(`/search/${mediaType}`, { query: kw, page, include_adult: 'false' });
+      const s = await fetchTmdb(`/search/${mediaType}`, { query: kw, page, include_adult: 'false' });
       out.push(...s.results.filter(r => rowMatches(r, c, gids, mediaType)).map(r => ({ id: r.id, t: mediaType })));
       more ||= page < Math.min(s.total_pages, 500);
     }
@@ -1300,11 +1300,11 @@ async function candidatesPage(c, page) {
 
 async function resolveCandidate({ id, t: mediaType }) {
   const k = mediaType + id;
-  if (!(k in imdbMap)) imdbMap[k] = (await tmdb(`/${mediaType}/${id}/external_ids`)).imdb_id || null;
+  if (!(k in imdbMap)) imdbMap[k] = (await fetchTmdb(`/${mediaType}/${id}/external_ids`)).imdb_id || null;
   const imdb = imdbMap[k];
-  if (!isId(imdb)) return null;
+  if (!isImdbId(imdb)) return null;
   if (byId(imdb)) return byId(imdb);
-  if (!state.discover[imdb]) state.discover[imdb] = mapDetails(await omdb({ i: imdb, plot: 'full' }));
+  if (!state.discover[imdb]) state.discover[imdb] = mapDetails(await fetchOmdb({ i: imdb, plot: 'full' }));
   return state.discover[imdb];
 }
 
@@ -1328,12 +1328,12 @@ async function runDiscover(reset) {
   const d = state.disc;
   if (d.loading) return;
   if (!localStorage.getItem(LS_TMDB) || !localStorage.getItem(LS_KEY)) {
-    toast(t('toast.needKeys'), 'warn');
+    toast(translate('toast.needKeys'), 'warn');
     openSettings();
     return;
   }
   if (reset) Object.assign(d, { results: [], page: 0, more: true, tvList: null, error: '' });
-  if (reset && isMobile.matches) $('.sticky-head').classList.remove('expanded');
+  if (reset && isMobile.matches) query('.sticky-head').classList.remove('expanded');
   d.loading = true;
   render();
   const c = d.criteria;
@@ -1366,19 +1366,19 @@ async function runDiscover(reset) {
 
 function renderDiscover() {
   const d = state.disc;
-  const c = $('#content');
-  $('#d-search').disabled = d.loading;
-  $('#d-status').textContent = d.loading ? t('d.loading') : '';
+  const c = query('#content');
+  query('#d-search').disabled = d.loading;
+  query('#d-status').textContent = d.loading ? translate('d.loading') : '';
 
   if (!localStorage.getItem(LS_TMDB)) {
-    c.innerHTML = `<div class="empty"><h3>${t('d.needTmdb.h')}</h3>
-      <p>${t('d.needTmdb.p')}</p>
-      <button class="btn primary" data-action="open-settings">${t('d.enterKey')}</button></div>`;
+    c.innerHTML = `<div class="empty"><h3>${translate('d.needTmdb.h')}</h3>
+      <p>${translate('d.needTmdb.p')}</p>
+      <button class="btn primary" data-action="open-settings">${translate('d.enterKey')}</button></div>`;
     return;
   }
   if (!d.page && !d.loading) {
-    c.innerHTML = d.error ? `<p class="hint error">${esc(d.error)}</p>`
-      : emptyState(t('d.criteria.h'), t('d.criteria.p'), false);
+    c.innerHTML = d.error ? `<p class="hint error">${escapeHtml(d.error)}</p>`
+      : emptyState(translate('d.criteria.h'), translate('d.criteria.p'), false);
     return;
   }
   const sorter = {
@@ -1389,42 +1389,42 @@ function renderDiscover() {
   const list = [...d.results].filter(i => !byId(i.imdbID) && !hiddenRec(i.imdbID));
   if (sorter) list.sort(sorter);
   let html = list.length
-    ? `<div class="section-title"><h2>${t('d.found', { n: list.length })}</h2>
-        <button class="btn ghost sm" data-action="add-all">${ICON.plus} ${t('d.addAll')}</button></div>
+    ? `<div class="section-title"><h2>${translate('d.found', { n: list.length })}</h2>
+        <button class="btn ghost sm" data-action="add-all">${ICON.plus} ${translate('d.addAll')}</button></div>
        ${gridOpen()}${list.map(i => card(i, { discover: true, hideable: true })).join('')}</div>`
-    : d.loading ? '' : emptyState(t('noResults.h'), t('d.noResults.p'), false);
-  if (d.error) html += `<p class="hint error">${esc(d.error)}</p>`;
+    : d.loading ? '' : emptyState(translate('noResults.h'), translate('d.noResults.p'), false);
+  if (d.error) html += `<p class="hint error">${escapeHtml(d.error)}</p>`;
   html += d.loading ? '<div class="loader"></div>'
-    : d.more ? `<div class="center"><button class="btn ghost" data-action="discover-more">${t('d.more')}</button></div>` : '';
+    : d.more ? `<div class="center"><button class="btn ghost" data-action="discover-more">${translate('d.more')}</button></div>` : '';
   c.innerHTML = html;
 }
 
-const CRIT_INPUTS = { keyword: '#d-keyword', studio: '#d-studio', type: '#d-type', actor: '#d-actor', director: '#d-director', minRating: '#d-rating', yearFrom: '#d-year-from', yearTo: '#d-year-to', lang: '#d-lang', sort: '#d-sort' };
+const CRITERIA_INPUTS = { keyword: '#d-keyword', studio: '#d-studio', type: '#d-type', actor: '#d-actor', director: '#d-director', minRating: '#d-rating', yearFrom: '#d-year-from', yearTo: '#d-year-to', lang: '#d-lang', sort: '#d-sort' };
 const saveCriteria = () => { localStorage.setItem(LS_CRITERIA, JSON.stringify(state.disc.criteria)); updateFilterDot(); };
 
 function syncCriteriaInputs() {
   const c = state.disc.criteria;
-  Object.entries(CRIT_INPUTS).forEach(([k, sel]) => { $(sel).value = c[k]; });
-  $('#d-rating-val').textContent = c.minRating;
+  Object.entries(CRITERIA_INPUTS).forEach(([k, sel]) => { query(sel).value = c[k]; });
+  query('#d-rating-val').textContent = c.minRating;
   showVotes('d', c.minVotes);
-  $$('#d-genres .chip').forEach(b => b.classList.toggle('on', c.genres.includes(b.dataset.value)));
+  queryAll('#d-genres .chip').forEach(b => b.classList.toggle('on', c.genres.includes(b.dataset.value)));
 }
 
 function renderGenreChips() {
-  $('#d-genres').innerHTML = GENRES.map(g =>
-    `<button class="chip toggle" data-action="toggle-genre" data-value="${esc(g.key)}">${esc(tg(g.key))}</button>`).join('');
-  $$('#d-genres .chip').forEach(b => b.classList.toggle('on', state.disc.criteria.genres.includes(b.dataset.value)));
+  query('#d-genres').innerHTML = GENRES.map(g =>
+    `<button class="chip toggle" data-action="toggle-genre" data-value="${escapeHtml(g.key)}">${escapeHtml(translateGenre(g.key))}</button>`).join('');
+  queryAll('#d-genres .chip').forEach(b => b.classList.toggle('on', state.disc.criteria.genres.includes(b.dataset.value)));
 }
 
 function initDiscoverForm() {
-  $('#dl-studios').innerHTML = Object.keys(PLATFORMS).map(p => `<option value="${esc(p)}">`).join('');
+  query('#dl-studios').innerHTML = Object.keys(PLATFORMS).map(p => `<option value="${escapeHtml(p)}">`).join('');
   renderGenreChips();
-  Object.entries(CRIT_INPUTS).forEach(([key, sel]) => $(sel).addEventListener('input', e => {
+  Object.entries(CRITERIA_INPUTS).forEach(([key, sel]) => query(sel).addEventListener('input', e => {
     state.disc.criteria[key] = key === 'minRating' ? parseFloat(e.target.value) : e.target.value;
-    $('#d-rating-val').textContent = state.disc.criteria.minRating;
+    query('#d-rating-val').textContent = state.disc.criteria.minRating;
     saveCriteria();
   }));
-  $('#discover-panel').addEventListener('keydown', e => {
+  query('#discover-panel').addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') runDiscover(true);
   });
   bindVotesControls('d', votes => { state.disc.criteria.minVotes = votes; saveCriteria(); });
@@ -1433,95 +1433,95 @@ function initDiscoverForm() {
 
 /* ---------- Add modal search ---------- */
 let searchTimer, searchSeq = 0;
-$('#add-input').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 400); });
-$('#add-type').addEventListener('change', doSearch);
+query('#add-input').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 400); });
+query('#add-type').addEventListener('change', doSearch);
 
 // OMDb's search list has no rating or votes, so each result's details are fetched once and kept for the session
 const searchDetails = new Map();
 async function loadSearchDetails(ids) {
   const missing = ids.filter(id => !searchDetails.has(id));
-  const responses = await Promise.allSettled(missing.map(id => omdb({ i: id })));
+  const responses = await Promise.allSettled(missing.map(id => fetchOmdb({ i: id })));
   responses.forEach((res, i) => { if (res.status === 'fulfilled') searchDetails.set(missing[i], mapDetails(res.value)); });
 }
 
 async function doSearch() {
-  const q = $('#add-input').value.trim();
-  const box = $('#add-results');
+  const q = query('#add-input').value.trim();
+  const box = query('#add-results');
   const seq = ++searchSeq;
-  if (q.length < 2) { box.innerHTML = `<p class="hint">${t('add.min2')}</p>`; return; }
+  if (q.length < 2) { box.innerHTML = `<p class="hint">${translate('add.min2')}</p>`; return; }
   box.innerHTML = '<div class="loader"></div>';
   try {
     const m = q.match(/tt\d{6,10}/);
     let results;
     if (m) {
-      const d = await omdb({ i: m[0] });
+      const d = await fetchOmdb({ i: m[0] });
       // the details are already here, so loadSearchDetails below does not ask OMDb again
       searchDetails.set(d.imdbID, mapDetails(d));
       results = [d];
     } else {
       const params = { s: q };
-      if ($('#add-type').value) params.type = $('#add-type').value;
+      if (query('#add-type').value) params.type = query('#add-type').value;
       // OMDb returns 10 results per page; the second page brings the list to 20
-      const firstPage = await omdb(params);
-      const secondPage = Number(firstPage.totalResults) > 10 ? await omdb({ ...params, page: 2 }).catch(() => ({ Search: [] })) : { Search: [] };
+      const firstPage = await fetchOmdb(params);
+      const secondPage = Number(firstPage.totalResults) > 10 ? await fetchOmdb({ ...params, page: 2 }).catch(() => ({ Search: [] })) : { Search: [] };
       results = [...firstPage.Search, ...secondPage.Search];
     }
-    const list = results.filter(r => isId(r.imdbID));
+    const list = results.filter(r => isImdbId(r.imdbID));
     await loadSearchDetails(list.map(r => r.imdbID));
     if (seq !== searchSeq) return;
     box.innerHTML = list.map(resultRow).join('');
   } catch (err) {
-    if (seq === searchSeq) box.innerHTML = `<p class="hint error">${esc(err.message)}</p>`;
+    if (seq === searchSeq) box.innerHTML = `<p class="hint error">${escapeHtml(err.message)}</p>`;
   }
 }
 
 function resultRow(r) {
-  const id = esc(r.imdbID);
-  const img = /^https:\/\//.test(r.Poster) ? `<img src="${esc(r.Poster)}" alt="" loading="lazy">` : '<div class="thumb"></div>';
+  const id = escapeHtml(r.imdbID);
+  const img = /^https:\/\//.test(r.Poster) ? `<img src="${escapeHtml(r.Poster)}" alt="" loading="lazy">` : '<div class="thumb"></div>';
   const rating = searchDetails.has(r.imdbID) ? ratingLabel(searchDetails.get(r.imdbID)) : '';
   return `<div class="result">${img}
-    <div class="result-info"><strong>${esc(r.Title)}</strong><span>${esc(r.Year)} · ${typeLabel(r.Type)}${rating ? ' · ' + rating : ''}</span></div>
+    <div class="result-info"><strong>${escapeHtml(r.Title)}</strong><span>${escapeHtml(r.Year)} · ${typeLabel(r.Type)}${rating ? ' · ' + rating : ''}</span></div>
     <div class="result-actions">${byId(r.imdbID)
       ? statusTag(byId(r.imdbID))
-      : `<button class="btn sm primary" data-action="add" data-id="${id}">${ICON.plus} ${t('btn.toWatch')}</button>
-         <button class="btn sm ghost" data-action="add-watched" data-id="${id}">${t('btn.watchedIt')}</button>`}</div>
+      : `<button class="btn sm primary" data-action="add" data-id="${id}">${ICON.plus} ${translate('btn.toWatch')}</button>
+         <button class="btn sm ghost" data-action="add-watched" data-id="${id}">${translate('btn.watchedIt')}</button>`}</div>
   </div>`;
 }
 
 /* ---------- Settings ---------- */
 function openSettings() {
-  $('#api-key').value = localStorage.getItem(LS_KEY) || '';
-  $('#tmdb-key').value = localStorage.getItem(LS_TMDB) || '';
+  query('#api-key').value = localStorage.getItem(LS_KEY) || '';
+  query('#tmdb-key').value = localStorage.getItem(LS_TMDB) || '';
   renderViewerList();
   openModal('settings');
 }
 
 /* ---------- Viewers (who watched) ---------- */
 function renderViewerOptions() {
-  const sel = $('#f-viewer');
-  sel.innerHTML = `<option value="">${t('viewer.all')}</option>` +
-    VIEWERS_LIST.map(v => `<option value="${esc(v.id)}">${esc(viewerName(v.id))}</option>`).join('') +
-    `<option value="none">${t('viewer.none')}</option>`;
+  const sel = query('#f-viewer');
+  sel.innerHTML = `<option value="">${translate('viewer.all')}</option>` +
+    VIEWERS_LIST.map(v => `<option value="${escapeHtml(v.id)}">${escapeHtml(viewerName(v.id))}</option>`).join('') +
+    `<option value="none">${translate('viewer.none')}</option>`;
   sel.value = state.f.viewer;
   if (sel.value !== state.f.viewer) { state.f.viewer = ''; sel.value = ''; }
 }
 
 function renderViewerList() {
   const count = id => state.items.filter(i => viewersOf(i).includes(id)).length;
-  $('#viewer-list').innerHTML = VIEWERS_LIST.map(v => `
+  query('#viewer-list').innerHTML = VIEWERS_LIST.map(v => `
     <div class="viewer-row">
-      <span class="viewer on v${v.color}">${esc(viewerName(v.id).charAt(0))}</span>
-      <input class="grow" maxlength="20" data-viewer-id="${esc(v.id)}" value="${esc(viewerName(v.id))}">
-      <span class="muted small">${t('viewers.count', { n: count(v.id) })}</span>
-      <button class="icon-btn danger" data-action="viewer-remove" data-value="${esc(v.id)}" title="${t('viewers.remove')}">${ICON.trash}</button>
+      <span class="viewer on v${v.color}">${escapeHtml(viewerName(v.id).charAt(0))}</span>
+      <input class="grow" maxlength="20" data-viewer-id="${escapeHtml(v.id)}" value="${escapeHtml(viewerName(v.id))}">
+      <span class="muted small">${translate('viewers.count', { n: count(v.id) })}</span>
+      <button class="icon-btn danger" data-action="viewer-remove" data-value="${escapeHtml(v.id)}" title="${translate('viewers.remove')}">${ICON.trash}</button>
     </div>`).join('');
-  $('#viewer-add-row').hidden = VIEWERS_LIST.length >= MAX_VIEWERS;
+  query('#viewer-add-row').hidden = VIEWERS_LIST.length >= MAX_VIEWERS;
 }
 
 function validViewerName(name, exceptId = null) {
   const n = name.trim();
-  if (!n) { toast(t('viewers.errEmpty'), 'error'); return null; }
-  if (VIEWERS_LIST.some(v => v.id !== exceptId && viewerName(v.id).toLowerCase() === n.toLowerCase())) { toast(t('viewers.errDup'), 'error'); return null; }
+  if (!n) { toast(translate('viewers.errEmpty'), 'error'); return null; }
+  if (VIEWERS_LIST.some(v => v.id !== exceptId && viewerName(v.id).toLowerCase() === n.toLowerCase())) { toast(translate('viewers.errDup'), 'error'); return null; }
   return n.slice(0, 20);
 }
 
@@ -1534,8 +1534,8 @@ function viewersChanged() {
 }
 
 function addViewer() {
-  if (VIEWERS_LIST.length >= MAX_VIEWERS) { toast(t('viewers.errMax', { n: MAX_VIEWERS }), 'error'); return; }
-  const input = $('#viewer-new');
+  if (VIEWERS_LIST.length >= MAX_VIEWERS) { toast(translate('viewers.errMax', { n: MAX_VIEWERS }), 'error'); return; }
+  const input = query('#viewer-new');
   const name = validViewerName(input.value);
   if (!name) return;
   const used = new Set(VIEWERS_LIST.map(v => v.color));
@@ -1543,7 +1543,7 @@ function addViewer() {
   VIEWERS_LIST.push({ id: 'v' + Date.now().toString(36), name, color });
   input.value = '';
   viewersChanged();
-  toast(t('viewers.added', { name }));
+  toast(translate('viewers.added', { name }));
 }
 
 function renameViewer(id, value, input) {
@@ -1560,7 +1560,7 @@ function removeViewer(id) {
   const v = VIEWERS_LIST.find(x => x.id === id);
   if (!v) return;
   const marked = state.items.filter(i => viewersOf(i).includes(id));
-  if (!confirm(t('viewers.confirmRemove', { name: viewerName(id), n: marked.length }))) return;
+  if (!confirm(translate('viewers.confirmRemove', { name: viewerName(id), n: marked.length }))) return;
   VIEWERS_LIST = VIEWERS_LIST.filter(x => x.id !== id);
   marked.forEach(i => { i.viewers = viewersOf(i).filter(x => x !== id); });
   if (marked.length) save();
@@ -1571,7 +1571,7 @@ function removeViewer(id) {
 document.addEventListener('change', e => {
   if (e.target.matches?.('[data-viewer-id]')) renameViewer(e.target.dataset.viewerId, e.target.value, e.target);
 });
-$('#viewer-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addViewer(); } });
+query('#viewer-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addViewer(); } });
 
 function setLang(lang) {
   LANG = lang === 'en' ? 'en' : 'bg';
@@ -1580,27 +1580,27 @@ function setLang(lang) {
   render();
   // the trailer box keeps the labels of the old language, so it is built again
   trailerFor = null;
-  if (state.detailId && !$('#modal-detail').hidden) openDetail(state.detailId);
+  if (state.detailId && !query('#modal-detail').hidden) openDetail(state.detailId);
 }
 
 // static texts + labels built from data (genres, viewer names)
 function localize() {
-  applyI18n();
+  applyTranslations();
   renderViewerOptions();
   renderGenreChips();
-  $('#lang-flag').innerHTML = FLAGS[LANG];
-  $('#lang-name').textContent = LANG === 'en' ? 'English' : 'Български';
-  $('#lang-btn').title = t('lang.toggle');
+  query('#lang-flag').innerHTML = FLAGS[LANG];
+  query('#lang-name').textContent = LANG === 'en' ? 'English' : 'Български';
+  query('#lang-btn').title = translate('lang.toggle');
 }
 
 async function saveTmdbKey() {
-  const key = $('#tmdb-key').value.trim();
-  if (!/^[a-f0-9]{32}$/i.test(key) && !/^eyJ[\w.-]+$/.test(key)) { toast(t('key.badTmdbFormat'), 'error'); return; }
+  const key = query('#tmdb-key').value.trim();
+  if (!/^[a-f0-9]{32}$/i.test(key) && !/^eyJ[\w.-]+$/.test(key)) { toast(translate('key.badTmdbFormat'), 'error'); return; }
   const prev = localStorage.getItem(LS_TMDB);
   localStorage.setItem(LS_TMDB, key);
   try {
-    await tmdb('/configuration');
-    toast(t('key.tmdbOk'));
+    await fetchTmdb('/configuration');
+    toast(translate('key.tmdbOk'));
     window.W2W?.onKeysChanged?.();
     render();
   } catch (err) {
@@ -1610,13 +1610,13 @@ async function saveTmdbKey() {
 }
 
 async function saveKey() {
-  const key = $('#api-key').value.trim();
-  if (!/^[A-Za-z0-9]{6,20}$/.test(key)) { toast(t('key.badFormat'), 'error'); return; }
+  const key = query('#api-key').value.trim();
+  if (!/^[A-Za-z0-9]{6,20}$/.test(key)) { toast(translate('key.badFormat'), 'error'); return; }
   const prev = localStorage.getItem(LS_KEY);
   localStorage.setItem(LS_KEY, key);
   try {
-    await omdb({ i: 'tt0111161' });
-    toast(t('key.omdbOk'));
+    await fetchOmdb({ i: 'tt0111161' });
+    toast(translate('key.omdbOk'));
     window.W2W?.onKeysChanged?.();
     render();
   } catch (err) {
@@ -1630,8 +1630,8 @@ async function refreshRatings(btn) {
   btn.disabled = true;
   let ok = 0;
   for (const it of state.items) {
-    btn.textContent = t('refreshing', { i: ok + 1, n: state.items.length });
-    try { Object.assign(it, mapDetails(await omdb({ i: it.imdbID, plot: 'full' }))); ok++; }
+    btn.textContent = translate('refreshing', { i: ok + 1, n: state.items.length });
+    try { Object.assign(it, mapDetails(await fetchOmdb({ i: it.imdbID, plot: 'full' }))); ok++; }
     catch (err) {
       // a wrong key or the daily limit: the other titles would fail too
       if (err.fatal) break;
@@ -1640,8 +1640,8 @@ async function refreshRatings(btn) {
   save();
   render();
   btn.disabled = false;
-  btn.textContent = t('settings.refresh');
-  toast(t('toast.refreshed', { ok, n: state.items.length }));
+  btn.textContent = translate('settings.refresh');
+  toast(translate('toast.refreshed', { ok, n: state.items.length }));
 }
 
 function exportData() {
@@ -1653,7 +1653,7 @@ function exportData() {
   URL.revokeObjectURL(a.href);
 }
 
-$('#import-file').addEventListener('change', async e => {
+query('#import-file').addEventListener('change', async e => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
@@ -1663,7 +1663,7 @@ $('#import-file').addEventListener('change', async e => {
     const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
     let added = 0;
     data.forEach(d => {
-      if (!d || !isId(d.imdbID) || typeof d.title !== 'string' || byId(d.imdbID)) return;
+      if (!d || !isImdbId(d.imdbID) || typeof d.title !== 'string' || byId(d.imdbID)) return;
       state.items.push({
         imdbID: d.imdbID, title: d.title, year: String(d.year ?? ''), type: d.type === 'series' ? 'series' : 'movie',
         genre: arr(d.genre), director: arr(d.director), actors: arr(d.actors),
@@ -1686,19 +1686,19 @@ $('#import-file').addEventListener('change', async e => {
     });
     save();
     render();
-    toast(t('toast.imported', { n: added }));
+    toast(translate('toast.imported', { n: added }));
   } catch {
-    toast(t('toast.badFile'), 'error');
+    toast(translate('toast.badFile'), 'error');
   }
 });
 
 function clearAll() {
-  if (!confirm(t('confirm.clear'))) return;
+  if (!confirm(translate('confirm.clear'))) return;
   state.items = [];
   save();
   closeModals();
   render();
-  toast(t('toast.cleared'), 'warn');
+  toast(translate('toast.cleared'), 'warn');
 }
 
 /* ---------- New seasons ---------- */
@@ -1707,11 +1707,11 @@ async function checkNewSeasons(manual = false) {
   const DAY = 864e5;
   const list = state.items.filter(i => i.status === 'watched' && i.type === 'series' &&
     (manual || !i.seasonCheckedAt || Date.now() - i.seasonCheckedAt > DAY));
-  if (!list.length) { if (manual) toast(t('toast.noSeries')); return; }
+  if (!list.length) { if (manual) toast(translate('toast.noSeries')); return; }
   const moved = [];
   for (let j = 0; j < list.length; j += 5) {
     const batch = list.slice(j, j + 5);
-    const res = await Promise.allSettled(batch.map(it => omdb({ i: it.imdbID, plot: 'full' })));
+    const res = await Promise.allSettled(batch.map(it => fetchOmdb({ i: it.imdbID, plot: 'full' })));
     res.forEach((r, k) => {
       if (r.status !== 'fulfilled') return;
       const it = batch[k];
@@ -1729,8 +1729,8 @@ async function checkNewSeasons(manual = false) {
   }
   save();
   render();
-  if (moved.length) toast(t('toast.newSeason', { list: moved.join(', ') }));
-  else if (manual) toast(t('toast.noNewSeasons'));
+  if (moved.length) toast(translate('toast.newSeason', { list: moved.join(', ') }));
+  else if (manual) toast(translate('toast.noNewSeasons'));
 }
 
 /* ---------- Comments ---------- */
@@ -1758,14 +1758,14 @@ function updateFilterDot() {
   const active = state.view === 'discover'
     ? Object.entries(defaultCriteria()).some(([k, v]) => !same(state.disc.criteria[k], v))
     : Object.entries(defaultFilters()).some(([k, v]) => k !== 'sort' && !same(state.f[k], v));
-  $('.compact-toggle').classList.toggle('has-active', active);
+  query('.compact-toggle').classList.toggle('has-active', active);
 }
 let scrollTicking = false;
 window.addEventListener('scroll', () => {
   if (scrollTicking) return;
   scrollTicking = true;
   requestAnimationFrame(() => {
-    const head = $('.sticky-head');
+    const head = query('.sticky-head');
     const y = window.scrollY;
     // scrolling down shrinks the header; it expands again only at the very top.
     // The page must stay long after shrinking, otherwise the browser pulls the scroll back to 0 and the header toggles.
@@ -1795,12 +1795,12 @@ const tmdbTried = new Set();
 async function episodeMinutes(id, info) {
   const known = info.episode_run_time?.[0] || info.last_episode_to_air?.runtime || info.next_episode_to_air?.runtime;
   if (known) return known;
-  const season = await tmdb(`/tv/${id}/season/1`);
+  const season = await fetchTmdb(`/tv/${id}/season/1`);
   return season.episodes?.find(e => e.runtime)?.runtime || null;
 }
 async function fillFromTmdb(list = state.items) {
   if (!localStorage.getItem(LS_TMDB)) return;
-  const todo = list.filter(i => isId(i.imdbID) && !tmdbTried.has(i.imdbID)
+  const todo = list.filter(i => isImdbId(i.imdbID) && !tmdbTried.has(i.imdbID)
     && ((i.type === 'series' && !i.runtime) || i.rating == null));
   let changed = false;
   for (const it of todo) {
@@ -1808,12 +1808,12 @@ async function fillFromTmdb(list = state.items) {
     try {
       // OMDb gets some ratings later than IMDb does, so ask it again before using TMDB
       if (it.rating == null) {
-        const details = mapDetails(await omdb({ i: it.imdbID }));
+        const details = mapDetails(await fetchOmdb({ i: it.imdbID }));
         if (details.rating != null) { Object.assign(it, details); changed = true; }
       }
       const ref = await tmdbRef(it.imdbID);
       if (!ref) continue;
-      const info = await tmdb(`/${ref.t}/${ref.id}`);
+      const info = await fetchTmdb(`/${ref.t}/${ref.id}`);
       if (it.type === 'series' && ref.t === 'tv' && !it.runtime) {
         const mins = await episodeMinutes(ref.id, info);
         if (mins) { it.runtime = `${mins} min`; changed = true; }
@@ -1843,7 +1843,7 @@ function start() {
 window.W2W = {
   start,
   toast,
-  t,
+  translate,
   items: () => state.items,
   keys: () => ({ omdb: localStorage.getItem(LS_KEY) || '', tmdb: localStorage.getItem(LS_TMDB) || '' }),
   viewers: () => VIEWERS_LIST,
@@ -1864,7 +1864,7 @@ window.W2W = {
   },
   applyRemote(items) {
     const before = itemsKey(state.items);
-    state.items = items.filter(i => i && isId(i.imdbID) && typeof i.title === 'string')
+    state.items = items.filter(i => i && isImdbId(i.imdbID) && typeof i.title === 'string')
       .sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
     saveLocal();
     if (!started) return;
@@ -1872,7 +1872,7 @@ window.W2W = {
     if (itemsKey(state.items) === before) return;
     render();
     // don't rebuild the detail while the user is typing a comment
-    if (state.detailId && !$('#modal-detail').hidden && document.activeElement?.id !== 'comment-input') openDetail(state.detailId);
+    if (state.detailId && !query('#modal-detail').hidden && document.activeElement?.id !== 'comment-input') openDetail(state.detailId);
   },
   clearLocal() {
     [LS_ITEMS, LS_KEY, LS_TMDB].forEach(k => localStorage.removeItem(k));

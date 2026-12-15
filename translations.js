@@ -1,4 +1,4 @@
-// Interface translations: Bulgarian (default) and English, the t() lookup, genre and viewer labels, applyI18n().
+// Interface translations: Bulgarian (default) and English, the translate() lookup, genre and viewer labels, applyTranslations().
 // Loaded before watchlist.js. The chosen language is remembered per device.
 'use strict';
 
@@ -242,20 +242,20 @@ const GENRE_BG = {
 // Viewer values are stored in Bulgarian; only their labels change
 const VIEWER_LABELS = { 'Мариана': { en: 'Mariana' }, 'Ивайло': { en: 'Ivaylo' }, 'Семейно': { en: 'Family' } };
 
-function t(key, vars = {}) {
+function translate(key, vars = {}) {
   const s = I18N[LANG][key] ?? I18N.bg[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
-const tg = g => (LANG === 'bg' && GENRE_BG[g]) || g;
+const translateGenre = g => (LANG === 'bg' && GENRE_BG[g]) || g;
 
-function applyI18n() {
+function applyTranslations() {
   document.documentElement.lang = LANG;
-  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = translate(el.dataset.i18n); });
   // only our own dictionary strings (links in the settings help) go through innerHTML
-  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
-  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = translate(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = translate(el.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
-    el.title = t(el.dataset.i18nTitle);
+    el.title = translate(el.dataset.i18nTitle);
     el.setAttribute('aria-label', el.title);
   });
   // text inputs in the list filters are as wide as their label
