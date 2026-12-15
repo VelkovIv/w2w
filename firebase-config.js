@@ -1,3 +1,4 @@
+// Firebase web config and the household name, used by firebase-sync.js. The values are public; access is set in firestore.rules.
 // Firebase console → Project settings → Your apps → Web app → firebaseConfig.
 // These values identify the project and are not secret; access is protected by firestore.rules.
 export const firebaseConfig = {

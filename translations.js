@@ -1,5 +1,6 @@
+// Interface translations: Bulgarian (default) and English, the t() lookup, genre and viewer labels, applyI18n().
+// Loaded before watchlist.js. The chosen language is remembered per device.
 'use strict';
-// UI translations. Bulgarian is the default; the choice is remembered per device.
 
 const LS_LANG = 'cinelist.lang';
 let LANG = localStorage.getItem(LS_LANG) === 'en' ? 'en' : 'bg';
@@ -244,7 +245,6 @@ function t(key, vars = {}) {
   return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 }
 const tg = g => (LANG === 'bg' && GENRE_BG[g]) || g;
-const vl = v => VIEWER_LABELS[v]?.[LANG] || v;
 
 function applyI18n() {
   document.documentElement.lang = LANG;

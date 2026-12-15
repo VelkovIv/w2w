@@ -40,7 +40,7 @@
 - **Who watched it** — coloured initials on every card. The viewer list (by default Mariana, Ivaylo, Family) is managed in **Settings → Who watches**: add, rename and remove (up to 8 people), synced across devices.
 
 ### Search and discovery
-- Add by title or IMDb link — details and ratings come from **IMDb**. Results show the rating and how many people voted (for example `★ 6.4 (56.7K)`).
+- Add by title or IMDb link — details and ratings come from **IMDb**. The search shows up to 20 results. Results show the rating and how many people voted (for example `★ 6.4 (56.7K)`).
 - **Discover** — titles are fetched automatically by criteria:
   keyword / franchise (e.g. *Star Wars*), genre, actor, director, **studio or platform** (Apple TV+, Disney+, Netflix, HBO…), minimum IMDb rating, years, language.
 - Titles already in your lists, or hidden as "Not for me", are not shown in **Discover**. When you add a title to watch from **Discover** or **Recommendations**, the **To watch** page opens with that title.
@@ -86,12 +86,12 @@ No server and no build step — plain HTML, CSS and JavaScript, hosted on GitHub
 |---|---|
 | `index.html` | Page structure |
 | `styles.css` | Dark theme, responsive layout, compact header on scroll |
-| `app.js` | All the logic: lists, ratings, viewers, search, recommendations |
-| `i18n.js` | Interface translations (Bulgarian and English) |
-| `cloud.js` | Google sign-in and Firestore sync |
+| `watchlist.js` | All the logic: lists, ratings, viewers, search, recommendations |
+| `translations.js` | Interface translations (Bulgarian and English) |
+| `firebase-sync.js` | Google sign-in and Firestore sync |
 | `firebase-config.js` | Public Firebase project configuration and allowed accounts |
 | `firestore.rules` | Database access rules |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png` | App installation and offline cache |
+| `service-worker.js`, `manifest.webmanifest`, `icon-*.png` | App installation and offline cache |
 | `logo-mark.png`, `favicon-64.png` | The W mark for the menu and the browser tab |
 
 ---

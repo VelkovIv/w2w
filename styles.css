@@ -1,3 +1,4 @@
+/* W2W styles: dark theme, sidebar, filter rows, cards, modals, toasts and the responsive layout (max-width 860px). */
 :root {
   --bg: #0a0b12;
   --bg2: #11131d;
@@ -147,8 +148,6 @@ body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version { h
 .btn.ghost:hover { background: var(--panel-2); }
 .btn.danger-ghost { background: rgba(239, 68, 68, .1); border-color: rgba(239, 68, 68, .3); color: #fca5a5; }
 .btn.sm { padding: 7px 12px; font-size: .8rem; border-radius: 10px; }
-.btn.like.on { background: rgba(34, 197, 94, .18); border-color: rgba(34, 197, 94, .5); color: #86efac; }
-.btn.dislike.on { background: rgba(239, 68, 68, .18); border-color: rgba(239, 68, 68, .5); color: #fca5a5; }
 
 .icon-btn {
   width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
@@ -157,8 +156,6 @@ body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .version { h
 }
 .icon-btn svg { width: 16px; height: 16px; }
 .icon-btn:hover { color: var(--text); background: var(--panel-2); }
-.icon-btn.like:hover, .icon-btn.like.on { color: var(--good); border-color: rgba(34, 197, 94, .5); background: rgba(34, 197, 94, .12); }
-.icon-btn.dislike:hover, .icon-btn.dislike.on { color: var(--bad); border-color: rgba(239, 68, 68, .5); background: rgba(239, 68, 68, .12); }
 .icon-btn.danger:hover { color: var(--bad); }
 
 /* ---------- Filters ---------- */
@@ -399,7 +396,6 @@ button.chip:hover { border-color: var(--accent); color: var(--text); }
 }
 .auth-card > div { width: 100%; display: grid; gap: 12px; }
 .auth-logo { width: 180px; height: 180px; margin-bottom: 6px; }
-.auth-card h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -.02em; }
 .btn.wide { width: 100%; }
 .account {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

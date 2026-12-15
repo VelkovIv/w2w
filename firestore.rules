@@ -1,3 +1,4 @@
+// Firestore security rules (template): only the listed Google accounts can read and write the household data.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

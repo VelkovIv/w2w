@@ -1,3 +1,4 @@
+# Private files and local notes: they stay out of the repo
 TMDB_keys.txt
 *.txt
 AGENTS.md
