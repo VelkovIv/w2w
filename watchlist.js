@@ -137,14 +137,23 @@ const bigRatingHtml = it => {
   const r = shownRating(it);
   return `<div class="big-rating"><b>★ ${r ? r.value.toFixed(1) : '—'}</b><span class="muted">/ 10 ${r ? r.source : 'IMDb'}${r?.votes ? ' · ' + fmtVotes(r.votes) + ' ' + t('detail.votes') : ''}</span></div>`;
 };
-// suggestions (Discover / Recommendations) only show titles with at least this many IMDb votes
+// Recommendations and the seed lists only show titles with at least this many IMDb votes (Discover uses its votes slider)
 const MIN_VOTES = 50000;
 const popular = i => votesNum(i) >= MIN_VOTES;
+// votes slider: logarithmic from VOTES_MIN (1 000) to VOTES_MAX (1 000 000), positions 0–100
+const VOTES_MIN = 1000, VOTES_MAX = 1000000;
+// three significant digits: every slider position gives its own value (1 000, 1 070, 1 150 …)
+const niceVotes = v => { const step = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2); return Math.round(v / step) * step; };
+const posToVotes = pos => niceVotes(VOTES_MIN * (VOTES_MAX / VOTES_MIN) ** (pos / 100));
+// the nearest position: the rounded values can be off a plain formula by one step
+const votesToPos = v => { let best = 0; for (let p = 1; p <= 100; p++) if (Math.abs(posToVotes(p) - v) < Math.abs(posToVotes(best) - v)) best = p; return best; };
+// the number field takes digits only; an empty or invalid field means no minimum
+const readVotesInput = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
 // errors that make further requests pointless (missing/invalid key, daily limit)
 const fail = (msg, fatal = false) => Object.assign(new Error(msg), { fatal });
 
-const defaultFilters = () => ({ q: '', actor: '', director: '', genre: '', type: '', progress: '', opinion: '', viewer: '', minRating: 6, sort: 'added' });
-const defaultCriteria = () => ({ type: 'both', keyword: '', studio: '', genres: [], actor: '', director: '', minRating: 6, yearFrom: '', yearTo: '', lang: '', sort: 'popularity' });
+const defaultFilters = () => ({ q: '', actor: '', director: '', genre: '', type: '', progress: '', opinion: '', viewer: '', minRating: 6, minVotes: VOTES_MIN, sort: 'added' });
+const defaultCriteria = () => ({ type: 'both', keyword: '', studio: '', genres: [], actor: '', director: '', minRating: 6, minVotes: VOTES_MIN, yearFrom: '', yearTo: '', lang: '', sort: 'popularity' });
 
 function loadCriteria() {
   const c = { ...defaultCriteria(), ...load(LS_CRITERIA, {}) };
@@ -570,9 +579,32 @@ Object.entries(FILTER_INPUTS).forEach(([key, sel]) => {
   });
 });
 
+// the votes slider and its number field show the same minimum; prefix f = lists, d = Discover
+const VOTE_CONTROLS = { f: { slider: '#f-votes', field: '#f-votes-input' }, d: { slider: '#d-votes', field: '#d-votes-input' } };
+function showVotes(prefix, votes) {
+  $(VOTE_CONTROLS[prefix].slider).value = votesToPos(votes);
+  $(VOTE_CONTROLS[prefix].field).value = votes;
+}
+// onChange gets the new minimum; the slider and the field stay in step
+function bindVotesControls(prefix, onChange) {
+  const { slider, field } = VOTE_CONTROLS[prefix];
+  $(slider).addEventListener('input', e => {
+    const votes = posToVotes(Number(e.target.value));
+    $(field).value = votes;
+    onChange(votes);
+  });
+  $(field).addEventListener('input', e => {
+    const votes = readVotesInput(e.target.value);
+    $(slider).value = votesToPos(votes);
+    onChange(votes);
+  });
+}
+bindVotesControls('f', votes => { state.f.minVotes = votes; renderList(); });
+
 function syncFilterInputs() {
   Object.entries(FILTER_INPUTS).forEach(([key, sel]) => { $(sel).value = state.f[key]; });
   $('#f-rating-val').textContent = state.f.minRating;
+  showVotes('f', state.f.minVotes);
 }
 
 function filtered() {
@@ -590,6 +622,8 @@ function filtered() {
     (!f.genre || i.genre.includes(f.genre)) &&
     (!f.type || i.type === f.type) &&
     (!f.minRating || (i.rating ?? 0) >= f.minRating) &&
+    // titles without vote data are not hidden
+    (!f.minVotes || !votesNum(i) || votesNum(i) >= f.minVotes) &&
     (!f.opinion || (f.opinion === 'none' ? !i.opinion : i.opinion === f.opinion)) &&
     (!f.viewer || (f.viewer === 'none' ? !viewersOf(i).length : viewersOf(i).includes(f.viewer))) &&
     (!f.progress || (f.progress === 'watching' ? i.watching : f.progress === 'new' ? i.newSeason : !i.watching))
@@ -1274,7 +1308,7 @@ async function resolveCandidate({ id, t: mediaType }) {
   return state.discover[imdb];
 }
 
-const matchesCriteria = (it, c) => popular(it) &&
+const matchesCriteria = (it, c) => votesNum(it) >= c.minVotes &&
   (!c.minRating || (it.rating ?? 0) >= c.minRating) &&
   (!c.genres.length || it.genre.some(g => c.genres.includes(g)));
 
@@ -1372,6 +1406,7 @@ function syncCriteriaInputs() {
   const c = state.disc.criteria;
   Object.entries(CRIT_INPUTS).forEach(([k, sel]) => { $(sel).value = c[k]; });
   $('#d-rating-val').textContent = c.minRating;
+  showVotes('d', c.minVotes);
   $$('#d-genres .chip').forEach(b => b.classList.toggle('on', c.genres.includes(b.dataset.value)));
 }
 
@@ -1392,6 +1427,7 @@ function initDiscoverForm() {
   $('#discover-panel').addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') runDiscover(true);
   });
+  bindVotesControls('d', votes => { state.disc.criteria.minVotes = votes; saveCriteria(); });
   syncCriteriaInputs();
 }
 

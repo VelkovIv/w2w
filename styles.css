@@ -183,6 +183,10 @@ select option { background: var(--bg2); }
 .range { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); flex: 1 1 150px; }
 .range b { color: var(--warn); }
 input[type=range] { padding: 0; accent-color: var(--accent); background: transparent; border: 0; box-shadow: none; }
+/* votes slider with its number field, under a rating slider */
+.votes-row { display: flex; align-items: center; gap: 10px; }
+.votes-row input[type=range] { flex: 1; min-width: 0; }
+.votes-row input[type=number] { flex: 0 0 120px; width: 120px; }
 
 /* ---------- Grid & Cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px; }

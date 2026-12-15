@@ -44,9 +44,9 @@
 - **Discover** — titles are fetched automatically by criteria:
   keyword / franchise (e.g. *Star Wars*), genre, actor, director, **studio or platform** (Apple TV+, Disney+, Netflix, HBO…), minimum IMDb rating, years, language.
 - Titles already in your lists, or hidden as "Not for me", are not shown in **Discover**. When you add a title to watch from **Discover** or **Recommendations**, the **To watch** page opens with that title.
-- **Discover** and **Recommendations** only show titles with **over 50,000 IMDb votes**.
-- **Discover or + Add title?** **Discover** searches by keyword or franchise (TMDB), not by exact title, and applies the type, the rating and the 50,000-vote threshold. To find a specific movie or series, including a new or little-known one, use **+ Add title**: it searches IMDb by name with no restrictions.
-- Filters and sorting by actor, director, genre, rating, type, my rating and viewer. The **IMDB ≥** slider defaults to 6; on **To watch** it starts at the lowest rating in the list, so every title shows.
+- **Recommendations** only show titles with **over 50,000 IMDb votes**. In **Discover** the **Votes ≥** slider under the rating (from 1,000 to 1,000,000, default 1,000) sets the minimum number of votes; you can also type the value in the field on the right.
+- **Discover or + Add title?** **Discover** searches by keyword or franchise (TMDB), not by exact title, and applies the type, the rating and the minimum number of votes. To find a specific movie or series, including a new or little-known one, use **+ Add title**: it searches IMDb by name with no restrictions.
+- Filters and sorting by actor, director, genre, rating, type, my rating and viewer. The **IMDB ≥** slider defaults to 6; on **To watch** it starts at the lowest rating in the list, so every title shows. The same **Votes ≥** slider is on **To watch** and **Watched**; titles without vote data are not hidden.
 
 ### Recommendations
 - **Because you liked…** — titles similar to the ones rated ★★★+, ordered by your taste.

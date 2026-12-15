@@ -19,6 +19,7 @@ const I18N = {
     'view.disliked': 'Не ми харесва', 'view.disliked.sub': 'Скрити от препоръките заглавия. Върнете ги, когато искате.',
     'dislike.empty.h': 'Няма скрити заглавия', 'dislike.empty.p': 'Бутонът „Не ми харесва“ в информацията за заглавие го скрива от препоръките.',
 
+    'votes.min': 'Гласове ≥', 'votes.title': 'Минимален брой гласове в IMDb',
     'f.search': 'Търси по заглавие, актьор, режисьор, жанр...', 'f.actor': 'Актьор', 'f.director': 'Режисьор', 'f.allGenres': 'Всички жанрове',
     'type.both': 'Филми и сериали', 'type.movies': 'Само филми', 'type.series': 'Само сериали',
     'progress.all': 'Започнати и незапочнати', 'progress.watching': 'Гледам в момента', 'progress.notstarted': 'Незапочнати', 'progress.new': 'С нов сезон',
@@ -129,6 +130,7 @@ const I18N = {
     'view.disliked': 'Not for me', 'view.disliked.sub': 'Titles hidden from recommendations. Bring them back any time.',
     'dislike.empty.h': 'No hidden titles', 'dislike.empty.p': 'The "Not for me" button in a title\'s details hides it from recommendations.',
 
+    'votes.min': 'Votes ≥', 'votes.title': 'Minimum IMDb votes',
     'f.search': 'Search by title, actor, director, genre...', 'f.actor': 'Actor', 'f.director': 'Director', 'f.allGenres': 'All genres',
     'type.both': 'Movies & series', 'type.movies': 'Movies only', 'type.series': 'Series only',
     'progress.all': 'Started & not started', 'progress.watching': 'Watching now', 'progress.notstarted': 'Not started', 'progress.new': 'New season',

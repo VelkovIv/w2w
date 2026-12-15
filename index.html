@@ -16,7 +16,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2.13.38">
+  <link rel="stylesheet" href="styles.css?v=2.13.39">
 </head>
 <body>
   <aside class="sidebar">
@@ -58,7 +58,7 @@
       </button>
     </nav>
     <div class="side-stats" id="stats"></div>
-    <div class="version"><span>W2W</span><span class="sep"> · </span><span>v2.13.38</span></div>
+    <div class="version"><span>W2W</span><span class="sep"> · </span><span>v2.13.39</span></div>
   </aside>
 
   <main class="main">
@@ -123,6 +123,15 @@
           <input id="f-rating" type="range" min="0" max="9.5" step="0.5" value="6">
         </label>
       </div>
+      <div class="filter-row collapsible">
+        <div class="range solo">
+          <span data-i18n="votes.min">Гласове ≥</span>
+          <div class="votes-row">
+            <input id="f-votes" type="range" min="0" max="100" step="1" value="0" data-i18n-title="votes.title">
+            <input id="f-votes-input" type="number" min="0" step="1000" value="1000" inputmode="numeric" data-i18n-title="votes.title">
+          </div>
+        </div>
+      </div>
       <datalist id="dl-actors"></datalist>
       <datalist id="dl-directors"></datalist>
       <p class="muted small collapsible" id="result-count"></p>
@@ -149,6 +158,15 @@
           <span>IMDB ≥ <b id="d-rating-val">6</b></span>
           <input id="d-rating" type="range" min="0" max="9" step="0.5">
         </label>
+      </div>
+      <div class="filter-row collapsible">
+        <div class="range solo">
+          <span data-i18n="votes.min">Гласове ≥</span>
+          <div class="votes-row">
+            <input id="d-votes" type="range" min="0" max="100" step="1" value="0" data-i18n-title="votes.title">
+            <input id="d-votes-input" type="number" min="0" step="1000" value="1000" inputmode="numeric" data-i18n-title="votes.title">
+          </div>
+        </div>
       </div>
       <div class="filter-row collapsible">
         <input id="d-year-from" type="number" min="1900" max="2100" data-i18n-ph="d.yearFrom" placeholder="От година">
@@ -282,8 +300,8 @@
     </div>
   </div>
 
-  <script src="translations.js?v=2.13.38"></script>
-  <script src="watchlist.js?v=2.13.38"></script>
-  <script type="module" src="firebase-sync.js?v=2.13.38"></script>
+  <script src="translations.js?v=2.13.39"></script>
+  <script src="watchlist.js?v=2.13.39"></script>
+  <script type="module" src="firebase-sync.js?v=2.13.39"></script>
 </body>
 </html>
