@@ -8,7 +8,7 @@ const LS_KEY = 'cinelist.apikey';
 const LS_DISCOVER = 'cinelist.discover';
 const LS_TMDB = 'cinelist.tmdbkey';
 const LS_CRITERIA = 'cinelist.criteria';
-const LS_MIN_DEFAULT = 'cinelist.minDefault6';
+const LS_MIN_DEFAULT = 'cinelist.minDefault5';
 const LS_IMDBMAP = 'cinelist.imdbmap';
 const LS_TMDBMAP = 'cinelist.tmdbmap';
 const LS_SIDEBAR = 'cinelist.sidebarPinned';
@@ -142,6 +142,8 @@ const MIN_VOTES = 50000;
 const popular = i => votesNum(i) >= MIN_VOTES;
 // votes slider: logarithmic from VOTES_MIN (1 000) to VOTES_MAX (1 000 000), positions 0–100
 const VOTES_MIN = 1000, VOTES_MAX = 1000000;
+// default votes minimum for the lists and Discover; the slider position is computed from it
+const VOTES_MIN_DEFAULT = 10000;
 // three significant digits: every slider position gives its own value (1 000, 1 070, 1 150 …)
 const niceVotes = v => { const step = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2); return Math.round(v / step) * step; };
 const posToVotes = pos => niceVotes(VOTES_MIN * (VOTES_MAX / VOTES_MIN) ** (pos / 100));
@@ -152,14 +154,15 @@ const readVotesInput = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
 // errors that make further requests pointless (missing/invalid key, daily limit)
 const apiError = (msg, fatal = false) => Object.assign(new Error(msg), { fatal });
 
-const defaultFilters = () => ({ q: '', actor: '', director: '', genre: '', type: '', progress: '', opinion: '', viewer: '', minRating: 6, minVotes: VOTES_MIN, sort: 'added' });
-const defaultCriteria = () => ({ type: 'both', keyword: '', studio: '', genres: [], actor: '', director: '', minRating: 6, minVotes: VOTES_MIN, yearFrom: '', yearTo: '', lang: '', sort: 'popularity' });
+const defaultFilters = () => ({ q: '', actor: '', director: '', genre: '', type: '', progress: '', opinion: '', viewer: '', minRating: 5, minVotes: VOTES_MIN_DEFAULT, sort: 'added' });
+const defaultCriteria = () => ({ type: 'both', keyword: '', studio: '', genres: [], actor: '', director: '', minRating: 5, minVotes: VOTES_MIN_DEFAULT, yearFrom: '', yearTo: '', lang: '', sort: 'popularity' });
 
 function loadCriteria() {
   const c = { ...defaultCriteria(), ...readStored(LS_CRITERIA, {}) };
-  // the saved IMDb minimum from before the default moved to 6; apply the new default once
+  // the saved Discover minimums from before the new defaults (IMDb 5, votes 10 000); apply the new defaults once
   if (!localStorage.getItem(LS_MIN_DEFAULT)) {
     c.minRating = defaultCriteria().minRating;
+    c.minVotes = defaultCriteria().minVotes;
     localStorage.setItem(LS_MIN_DEFAULT, '1');
     localStorage.setItem(LS_CRITERIA, JSON.stringify(c));
   }
@@ -196,6 +199,16 @@ const lowestTowatch = () => {
   const r = state.items.filter(i => i.status === 'towatch').map(i => i.rating ?? 0);
   return r.length ? Math.min(9.5, Math.floor(Math.min(...r) * 2) / 2) : 0;
 };
+// To watch: the votes slider starts at the lowest vote count in the list (titles without vote data always pass), so every title shows
+const lowestTowatchVotes = () => {
+  const votes = state.items.filter(i => i.status === 'towatch' && votesNum(i)).map(votesNum);
+  if (!votes.length) return 0;
+  const min = Math.min(...votes);
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(min)) - 2);
+  return Math.floor(min / step) * step;
+};
+// the To watch starting filters: the lowest IMDb rating and vote count in the list
+const towatchStart = () => ({ minRating: lowestTowatch(), minVotes: lowestTowatchVotes() });
 let towatchSeeded = false;
 const setRecHidden = list => { state.recHidden = list; localStorage.setItem(LS_REC_HIDDEN, JSON.stringify(list)); };
 // taste entries the user removed from "Вашият вкус"; stored as "genre:Drama", "director:Name", "actor:Name"
@@ -356,7 +369,7 @@ async function handleAction(action, el) {
       return toast(translate('toast.addedMany', { n: list.length }));
     }
     case 'close-modal': return closeModals();
-    case 'reset-filters': state.f = defaultFilters(); if (state.view === 'towatch') state.f.minRating = lowestTowatch(); syncFilterInputs(); return renderList();
+    case 'reset-filters': state.f = defaultFilters(); if (state.view === 'towatch') Object.assign(state.f, towatchStart()); syncFilterInputs(); return renderList();
     case 'save-key': return saveKey();
     case 'export': return exportData();
     case 'import': return query('#import-file').click();
@@ -430,7 +443,7 @@ async function handleAction(action, el) {
     case 'filter': {
       closeModals();
       if (state.view === 'recommend' || state.view === 'discover' || state.view === 'disliked') state.view = 'towatch';
-      state.f = { ...defaultFilters(), sort: state.f.sort, minRating: state.view === 'towatch' ? lowestTowatch() : defaultFilters().minRating, [el.dataset.key]: el.dataset.value };
+      state.f = { ...defaultFilters(), sort: state.f.sort, ...(state.view === 'towatch' ? towatchStart() : {}), [el.dataset.key]: el.dataset.value };
       syncFilterInputs();
       return render();
     }
@@ -444,7 +457,7 @@ async function handleAction(action, el) {
         if (action === 'add') {
           // "to watch" takes the user to the To watch page, where the title now is; the other filters reset and the IMDb slider starts at the lowest rating in the list
           closeModals();
-          state.f = { ...defaultFilters(), sort: state.f.sort, minRating: lowestTowatch() };
+          state.f = { ...defaultFilters(), sort: state.f.sort, ...towatchStart() };
           state.view = 'towatch';
           syncFilterInputs();
           render();
@@ -530,7 +543,7 @@ document.addEventListener('keydown', e => {
 queryAll('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => {
   const prev = state.view;
   state.view = b.dataset.view;
-  if (state.view === 'towatch' && prev !== 'towatch') state.f.minRating = lowestTowatch();
+  if (state.view === 'towatch' && prev !== 'towatch') Object.assign(state.f, towatchStart());
   if (state.view !== 'watched') { state.f.opinion = ''; state.f.viewer = ''; }
   if (state.view !== 'towatch') state.f.progress = '';
   syncFilterInputs();
@@ -671,7 +684,7 @@ const sectionHead = (key, label, count) => `<h3 class="sec-toggle${isFolded(key)
 
 function render() {
   // first time the list has items (also after a cloud sync): start the To watch slider at the lowest rating
-  if (!towatchSeeded && state.items.length) { towatchSeeded = true; state.f.minRating = lowestTowatch(); syncFilterInputs(); }
+  if (!towatchSeeded && state.items.length) { towatchSeeded = true; Object.assign(state.f, towatchStart()); syncFilterInputs(); }
   query('#view-title').textContent = translate('view.' + state.view);
   query('#view-sub').textContent = translate('view.' + state.view + '.sub');
   queryAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
