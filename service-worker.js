@@ -1,6 +1,6 @@
 // Service worker: keeps the app files for offline use. Network first, so updates show at once.
 // CACHE holds the version: bump it on every release.
-const CACHE = 'w2w-v2.13.40';
+const CACHE = 'w2w-v2.13.41';
 const ASSETS = ['./', './index.html', './styles.css', './translations.js', './watchlist.js', './firebase-sync.js', './firebase-config.js', './logo-mark.png', './favicon-64.png', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

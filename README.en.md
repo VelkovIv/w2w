@@ -64,7 +64,7 @@
 ### Interface
 - **Side menu** that collapses to icons and opens on hover; with 📌 it stays open. Collapsed, W2W and the version show on two lines at the bottom.
 - **Movies** and **Series** sections in "To watch" and Recommendations fold and unfold when you click the section title.
-- Compact **stats**: watching now, titles in total, liked / disliked. "Not for me" titles count as disliked.
+- Compact **stats**: watching now, titles in total, liked / disliked. "Not for me" titles count as disliked. The watching, liked and disliked numbers are buttons that open their list.
 - The **header shrinks** while scrolling; on phones the filters open with a funnel button.
 
 ---

@@ -333,6 +333,23 @@ async function handleAction(action, el) {
     case 'open': return openDetail(id);
     case 'open-add': openModal('add'); query('#add-input').focus(); return;
     case 'open-settings': return openSettings();
+    case 'stat-go': {
+      // a sidebar number opens its list with the matching filter; the Watched lists skip the rating and votes minimums so the count matches
+      const jumps = {
+        watching: ['towatch', { progress: 'watching' }],
+        liked: ['watched', { opinion: 'like', minRating: 0, minVotes: 0 }],
+        disliked: ['watched', { opinion: 'dislike', minRating: 0, minVotes: 0 }]
+      };
+      const [view, extra] = jumps[el.dataset.value] || [];
+      if (!view) return;
+      closeModals();
+      state.view = view;
+      state.f = { ...defaultFilters(), sort: state.f.sort, ...(view === 'towatch' ? towatchStart() : {}), ...extra };
+      syncFilterInputs();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     case 'save-tmdb': return saveTmdbKey();
     case 'discover-search': return runDiscover(true);
     case 'discover-more': return runDiscover(false);
@@ -714,10 +731,11 @@ function renderStats() {
   query('#count-watched').textContent = watched.length;
   const pct = liked + disliked ? Math.round(liked / (liked + disliked) * 100) : 0;
   const watching = state.items.filter(i => i.status === 'towatch' && i.watching).length;
+  const go = (value, count) => `<button class="stat-go" data-action="stat-go" data-value="${value}" title="${translate('stats.go')}">${count}</button>`;
   query('#stats').innerHTML = `
-    <fieldset class="stat"><legend>${translate('stats.watching')}</legend><b>${watching}</b></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.watching')}</legend><b>${go('watching', watching)}</b></fieldset>
     <fieldset class="stat"><legend>${translate('stats.total')}</legend><b>${state.items.length}</b></fieldset>
-    <fieldset class="stat"><legend>${translate('stats.liked')}</legend><b>${liked} / ${disliked}</b>
+    <fieldset class="stat"><legend>${translate('stats.liked')}</legend><b>${go('liked', liked)} / ${go('disliked', disliked)}</b>
       ${liked + disliked ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</fieldset>`;
 }
 
