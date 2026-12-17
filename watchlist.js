@@ -733,13 +733,13 @@ function renderStats() {
   const pct = liked + disliked ? Math.round(liked / (liked + disliked) * 100) : 0;
   const towatchItems = state.items.filter(i => i.status === 'towatch');
   const started = towatchItems.filter(i => i.watching);
-  const startedSeries = started.filter(i => i.type === 'series').length;
-  const unstarted = towatchItems.length - started.length;
+  const notStarted = towatchItems.filter(i => !i.watching);
+  // "series / movies" line under a count: how many of the titles are series and how many are movies
+  const typeSplit = list => `<div class="muted small">${translate('rec.series')} ${list.filter(i => i.type === 'series').length} · ${translate('rec.movies')} ${list.filter(i => i.type !== 'series').length}</div>`;
   const go = (value, count) => `<button class="stat-go" data-action="stat-go" data-value="${value}" title="${translate('stats.go')}">${count}</button>`;
   query('#stats').innerHTML = `
-    <fieldset class="stat"><legend>${translate('stats.started')}</legend><b>${go('watching', started.length)}</b>
-      <div class="muted small">${translate('rec.series')} ${startedSeries} · ${translate('rec.movies')} ${started.length - startedSeries}</div></fieldset>
-    <fieldset class="stat"><legend>${translate('stats.unstarted')}</legend><b>${go('unstarted', unstarted)}</b></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.started')}</legend><b>${go('watching', started.length)}</b>${typeSplit(started)}</fieldset>
+    <fieldset class="stat"><legend>${translate('stats.unstarted')}</legend><b>${go('unstarted', notStarted.length)}</b>${typeSplit(notStarted)}</fieldset>
     <fieldset class="stat"><legend>${translate('stats.total')}</legend><b>${state.items.length}</b></fieldset>
     <fieldset class="stat"><legend>${translate('stats.liked')}</legend><b>${go('liked', liked)} / ${go('disliked', disliked)}</b>
       ${liked + disliked ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</fieldset>`;
