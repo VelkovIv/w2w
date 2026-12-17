@@ -337,6 +337,7 @@ async function handleAction(action, el) {
       // a sidebar number opens its list with the matching filter; the Watched lists skip the rating and votes minimums so the count matches
       const jumps = {
         watching: ['towatch', { progress: 'watching' }],
+        unstarted: ['towatch', { progress: 'notstarted' }],
         liked: ['watched', { opinion: 'like', minRating: 0, minVotes: 0 }],
         disliked: ['watched', { opinion: 'dislike', minRating: 0, minVotes: 0 }]
       };
@@ -730,10 +731,15 @@ function renderStats() {
   query('#count-towatch').textContent = towatch;
   query('#count-watched').textContent = watched.length;
   const pct = liked + disliked ? Math.round(liked / (liked + disliked) * 100) : 0;
-  const watching = state.items.filter(i => i.status === 'towatch' && i.watching).length;
+  const towatchItems = state.items.filter(i => i.status === 'towatch');
+  const started = towatchItems.filter(i => i.watching);
+  const startedSeries = started.filter(i => i.type === 'series').length;
+  const unstarted = towatchItems.length - started.length;
   const go = (value, count) => `<button class="stat-go" data-action="stat-go" data-value="${value}" title="${translate('stats.go')}">${count}</button>`;
   query('#stats').innerHTML = `
-    <fieldset class="stat"><legend>${translate('stats.watching')}</legend><b>${go('watching', watching)}</b></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.started')}</legend><b>${go('watching', started.length)}</b>
+      <div class="muted small">${translate('rec.series')} ${startedSeries} · ${translate('rec.movies')} ${started.length - startedSeries}</div></fieldset>
+    <fieldset class="stat"><legend>${translate('stats.unstarted')}</legend><b>${go('unstarted', unstarted)}</b></fieldset>
     <fieldset class="stat"><legend>${translate('stats.total')}</legend><b>${state.items.length}</b></fieldset>
     <fieldset class="stat"><legend>${translate('stats.liked')}</legend><b>${go('liked', liked)} / ${go('disliked', disliked)}</b>
       ${liked + disliked ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</fieldset>`;
