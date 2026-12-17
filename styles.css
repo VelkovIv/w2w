@@ -163,6 +163,8 @@ body.sb-pinned .pin-btn { color: var(--accent); background: rgba(124, 92, 255, .
     opacity: 0; pointer-events: none;
   }
   body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .brand { padding: 0; }
+  /* the narrow collapsed menu would wrap the stat text into tall boxes; no wrapping keeps the same height as when open, so nothing jumps */
+  body:not(.sb-pinned) .sidebar:not(:hover):not(:has(:focus-visible)) .side-stats { white-space: nowrap; }
 }
 
 /* ---------- Main ---------- */
