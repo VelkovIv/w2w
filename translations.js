@@ -66,7 +66,7 @@ const I18N = {
     'auth.err.denied': 'Нямате достъп.', 'auth.err.generic': 'Грешка при вход',
     'cloud.syncError': 'Грешка при синхронизация: {msg}', 'cloud.syncStopped': 'Синхронизацията спря: {msg}', 'cloud.offline': 'Облакът е недостъпен — работите локално',
 
-    'stats.started': 'започнати', 'stats.unstarted': 'незапочнати', 'stats.total': 'заглавия общо', 'stats.liked': 'харесани / нехаресани', 'stats.go': 'Покажи в списъка',
+    'stats.started': 'започнати', 'stats.unstarted': 'незапочнати', 'stats.total': 'заглавия общо', 'stats.liked': 'харесани / нехаресани', 'stats.go': 'Покажи в списъка', 'theme.dark': 'Тъмна тема', 'theme.light': 'Светла тема', 'theme.toggle': 'Смени темата',
     'welcome.h': 'Добре дошли в W2W — What2Watch', 'welcome.p': 'За да вземаме данни и рейтинги от IMDb, въведете безплатен OMDb API ключ.', 'welcome.btn': 'Въведи API ключ',
     'empty.towatch.h': 'Списъкът е празен', 'empty.towatch.p': 'Добавете филми и сериали, които искате да гледате.',
     'empty.watched.h': 'Още няма гледани заглавия', 'empty.watched.p': 'Маркирайте заглавие като гледано или го оценете.',
@@ -177,7 +177,7 @@ const I18N = {
     'auth.err.denied': 'You do not have access.', 'auth.err.generic': 'Sign-in error',
     'cloud.syncError': 'Sync error: {msg}', 'cloud.syncStopped': 'Sync stopped: {msg}', 'cloud.offline': 'Cloud unavailable — working locally',
 
-    'stats.started': 'started', 'stats.unstarted': 'not started', 'stats.total': 'titles in total', 'stats.liked': 'liked / disliked', 'stats.go': 'Show in list',
+    'stats.started': 'started', 'stats.unstarted': 'not started', 'stats.total': 'titles in total', 'stats.liked': 'liked / disliked', 'stats.go': 'Show in list', 'theme.dark': 'Dark theme', 'theme.light': 'Light theme', 'theme.toggle': 'Switch theme',
     'welcome.h': 'Welcome to W2W — What2Watch', 'welcome.p': 'To get IMDb data and ratings, enter a free OMDb API key.', 'welcome.btn': 'Enter API key',
     'empty.towatch.h': 'Your list is empty', 'empty.towatch.p': 'Add movies and series you want to watch.',
     'empty.watched.h': 'No watched titles yet', 'empty.watched.p': 'Mark a title as finished or rate it.',

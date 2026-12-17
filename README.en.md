@@ -60,6 +60,7 @@
 - Works on desktop and phone; installs as an app (PWA).
 - **Google sign-in** and real-time sync between devices. At the first sign-in, local titles the cloud does not have are added to the shared list; a title deleted on another device does not come back.
 - **Български / English** — a switch with a flag in the menu (Bulgarian is the default). The choice is remembered per device.
+- **Dark / light theme** — a button under the language switch in the menu. The choice is remembered per device.
 
 ### Interface
 - **Side menu** that collapses to icons and opens on hover; with 📌 it stays open. Collapsed, W2W and the version show on two lines at the bottom.

@@ -12,6 +12,7 @@ const LS_MIN_DEFAULT = 'cinelist.minDefault5';
 const LS_IMDBMAP = 'cinelist.imdbmap';
 const LS_TMDBMAP = 'cinelist.tmdbmap';
 const LS_SIDEBAR = 'cinelist.sidebarPinned';
+const LS_THEME = 'cinelist.theme';
 
 const LS_VIEWERS = 'cinelist.viewers';
 const LS_REC_HIDDEN = 'cinelist.recHidden';
@@ -99,7 +100,8 @@ const ICON = {
   play: svgIcon('<path d="M7 4l13 8-13 8z"/>'),
   pause: svgIcon('<path d="M8 5v14M16 5v14"/>'),
   hide: svgIcon('<path d="M18 6 6 18M6 6l12 12"/>'),
-  chev: svgIcon('<path d="m6 9 6 6 6-6"/>')
+  chev: svgIcon('<path d="m6 9 6 6 6-6"/>'),
+  theme: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>')
 };
 
 const FLAGS = {
@@ -402,6 +404,7 @@ async function handleAction(action, el) {
     }
     case 'toggle-filters': return query('.sticky-head').classList.toggle('expanded');
     case 'toggle-lang': return setLang(LANG === 'bg' ? 'en' : 'bg');
+    case 'toggle-theme': return setTheme(currentTheme() === 'light' ? 'dark' : 'light');
     case 'viewer-add': return addViewer();
     case 'viewer-remove': return removeViewer(el.dataset.value);
     case 'check-seasons': return checkNewSeasons(true);
@@ -1610,6 +1613,22 @@ document.addEventListener('change', e => {
 });
 query('#viewer-new').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addViewer(); } });
 
+// dark is the default; the choice is remembered per device
+const currentTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(LS_THEME, theme);
+  renderThemeButton();
+}
+// the button shows the current theme; the browser's theme colour follows it
+function renderThemeButton() {
+  const light = currentTheme() === 'light';
+  query('#theme-icon').innerHTML = ICON.theme;
+  query('#theme-name').textContent = translate(light ? 'theme.light' : 'theme.dark');
+  query('#theme-btn').title = translate('theme.toggle');
+  query('meta[name="theme-color"]').content = light ? '#f5f6fb' : '#0a0b12';
+}
+
 function setLang(lang) {
   LANG = lang === 'en' ? 'en' : 'bg';
   localStorage.setItem(LS_LANG, LANG);
@@ -1628,6 +1647,7 @@ function localize() {
   query('#lang-flag').innerHTML = FLAGS[LANG];
   query('#lang-name').textContent = LANG === 'en' ? 'English' : 'Български';
   query('#lang-btn').title = translate('lang.toggle');
+  renderThemeButton();
 }
 
 async function saveTmdbKey() {

@@ -3,6 +3,10 @@
      Scripts at the end: translations.js, watchlist.js (the app) and firebase-sync.js (sign-in and sync, a module). -->
 <html lang="bg">
 <head>
+  <script>
+    // set the theme before the styles load, so a light page does not flash dark
+    try { document.documentElement.dataset.theme = localStorage.getItem('cinelist.theme') === 'light' ? 'light' : 'dark'; } catch { document.documentElement.dataset.theme = 'dark'; }
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0a0b12">
@@ -16,7 +20,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2.13.43">
+  <link rel="stylesheet" href="styles.css?v=2.13.44">
 </head>
 <body>
   <aside class="sidebar">
@@ -56,9 +60,13 @@
         <i class="flag-wrap" id="lang-flag"></i>
         <span id="lang-name"></span>
       </button>
+      <button class="nav-btn theme-btn" data-action="toggle-theme" id="theme-btn">
+        <i class="flag-wrap" id="theme-icon"></i>
+        <span id="theme-name"></span>
+      </button>
     </nav>
     <div class="side-stats" id="stats"></div>
-    <div class="version"><span>W2W</span><span class="sep"> · </span><span>v2.13.43</span></div>
+    <div class="version"><span>W2W</span><span class="sep"> · </span><span>v2.13.44</span></div>
   </aside>
 
   <main class="main">
@@ -300,8 +308,8 @@
     </div>
   </div>
 
-  <script src="translations.js?v=2.13.43"></script>
-  <script src="watchlist.js?v=2.13.43"></script>
-  <script type="module" src="firebase-sync.js?v=2.13.43"></script>
+  <script src="translations.js?v=2.13.44"></script>
+  <script src="watchlist.js?v=2.13.44"></script>
+  <script type="module" src="firebase-sync.js?v=2.13.44"></script>
 </body>
 </html>
